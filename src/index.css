@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-abyss: #00033D;
+    --brand-navy: #0600AB;
+    --brand-electric: #0033FF;
+    --brand-violet: #977DFF;
+    --brand-blossom: #FFCCF2;
+    --brand-mist: #F2E6EE;
+  }
+
+  body {
+    background-color: #00033D;
+    color: #e2e8f0;
+    overflow-x: hidden;
+  }
+
+  /* Custom subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #00033D;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1b1e5a;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #977DFF;
+  }
+}
+
+/* Radiant gradient text */
+.text-gradient-primary {
+  background: linear-gradient(135deg, #F2E6EE 0%, #FFCCF2 30%, #977DFF 70%, #0033FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-accent {
+  background: linear-gradient(135deg, #FFCCF2 0%, #977DFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-electric {
+  background: linear-gradient(135deg, #977DFF 0%, #0033FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glassmorphism cards */
+.glass-panel {
+  background: rgba(6, 0, 171, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(151, 125, 255, 0.18);
+}
+
+.glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glass-panel-hover:hover {
+  background: rgba(151, 125, 255, 0.14);
+  border-color: rgba(151, 125, 255, 0.45);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 40px -10px rgba(0, 51, 255, 0.35);
+}
+
+.glass-card-deep {
+  background: radial-gradient(120% 120% at 50% 0%, rgba(6, 0, 171, 0.28) 0%, rgba(0, 3, 61, 0.75) 100%);
+  border: 1px solid rgba(151, 125, 255, 0.2);
+}
+
+/* Gradient buttons */
+.btn-gradient-primary {
+  background: linear-gradient(135deg, #977DFF 0%, #0033FF 100%);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 8px 24px -6px rgba(0, 51, 255, 0.6);
+  transition: all 0.3s ease;
+}
+.btn-gradient-primary:hover {
+  background: linear-gradient(135deg, #FFCCF2 0%, #977DFF 50%, #0033FF 100%);
+  box-shadow: 0 12px 30px -4px rgba(151, 125, 255, 0.7);
+  transform: translateY(-2px);
+  color: #00033D;
+}
+
+.btn-glass {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(151, 125, 255, 0.3);
+  color: #F2E6EE;
+  transition: all 0.2s ease;
+}
+.btn-glass:hover {
+  background: rgba(151, 125, 255, 0.2);
+  border-color: #977DFF;
+  color: #ffffff;
+}
+
+/* Animated gradient orb / glow */
+.bg-radial-mesh {
+  background-image: 
+    radial-gradient(circle at 15% 20%, rgba(151, 125, 255, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 85% 30%, rgba(0, 51, 255, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 50% 80%, rgba(6, 0, 171, 0.25) 0%, transparent 50%);
+}
+
