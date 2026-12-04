@@ -1,226 +1,179 @@
 import React, { useState, useEffect } from 'react';
-import { X, Upload, CheckCircle2, FileText, Send, Briefcase } from 'lucide-react';
+import { X, Check, MapPin, Briefcase } from 'lucide-react';
 
 export default function ApplyModal({ isOpen, onClose, job }) {
   const [formData, setFormData] = useState({
     fullName: '',
-    email: '',
     phone: '',
-    linkedin: '',
-    portfolio: '',
-    coverNote: ''
+    city: '',
+    experience: '1–3 years',
+    availability: 'Immediate'
   });
-  const [fileName, setFileName] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const onKey = (e) => {
       if (e.key === 'Escape' && isOpen) onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFileName(e.target.files[0].name);
-    }
-  };
+  if (!isOpen || !job) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 700);
+    setSubmitted(true);
+  };
+
+  const resetClose = () => {
+    setSubmitted(false);
+    onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="absolute inset-0" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102E2C]/45 backdrop-blur-sm">
+      <div className="absolute inset-0" onClick={resetClose} />
 
-      <div className="relative w-full max-w-xl bg-[#00033D] border border-[#977DFF]/40 rounded-3xl shadow-2xl overflow-hidden z-10">
-        
-        {/* Modal Header */}
-        <div className="p-6 bg-gradient-to-r from-[#02064a] to-[#00033D] border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#0600AB]/40 border border-[#977DFF]/40 flex items-center justify-center text-[#977DFF]">
-              <Briefcase className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">
-                Submit Candidate Application
-              </h3>
-              <p className="text-[11px] text-[#FFCCF2]">
-                {job?.title || "Executive & Tech Talent Network"}
-              </p>
+      <div className="relative w-full max-w-lg rounded-2xl bg-white border border-[#D1EAE6] shadow-elevated overflow-hidden z-10">
+        <div className="bg-[#E0F7F4] px-6 py-5 border-b border-[#D1EAE6] flex items-start justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#008080]">
+              Apply for Opening
+            </span>
+            <h3 className="text-lg font-extrabold text-[#102E2C] mt-0.5">
+              {job.title}
+            </h3>
+            <div className="flex items-center space-x-3 text-xs text-[#486865] mt-1">
+              <span className="inline-flex items-center space-x-1">
+                <Briefcase className="w-3.5 h-3.5 text-[#008080]" />
+                <span>{job.company}</span>
+              </span>
+              <span className="inline-flex items-center space-x-1">
+                <MapPin className="w-3.5 h-3.5 text-[#008080]" />
+                <span>{job.location}</span>
+              </span>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white"
+          <button
+            type="button"
+            onClick={resetClose}
+            className="p-1.5 rounded-lg bg-white text-[#486865] hover:text-[#102E2C] border border-[#D1EAE6]"
+            aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 sm:p-8">
+        <div className="p-6">
           {submitted ? (
-            <div className="py-8 text-center space-y-4">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
+            <div className="py-6 text-center space-y-4">
+              <div className="w-12 h-12 rounded-xl bg-[#E0F7F4] text-[#008080] flex items-center justify-center mx-auto">
+                <Check className="w-6 h-6" />
               </div>
-              <h4 className="text-xl font-bold text-white">
-                Application Submitted Successfully!
+              <h4 className="text-lg font-bold text-[#102E2C]">
+                Application submitted
               </h4>
-              <p className="text-xs text-slate-300 max-w-sm mx-auto">
-                Thank you, <strong className="text-white">{formData.fullName}</strong>. Your profile has been confidentially routed to our Senior Practice Recruiter for <strong className="text-[#FFCCF2]">{job?.title}</strong>. We will contact you at <strong className="text-white">{formData.email}</strong>.
+              <p className="text-sm text-[#486865]">
+                Thank you, <strong className="text-[#102E2C]">{formData.fullName}</strong>. Your profile has been shared for <strong className="text-[#008080]">{job.title}</strong>. The hiring team will contact you at <strong className="text-[#102E2C]">{formData.phone}</strong>.
               </p>
               <button
-                onClick={() => { setSubmitted(false); onClose(); }}
-                className="btn-gradient-primary px-6 py-2 rounded-xl text-xs font-bold"
+                type="button"
+                onClick={resetClose}
+                className="px-6 py-2.5 rounded-lg bg-[#008080] text-white text-sm font-bold"
               >
                 Done
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Full Legal Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Alex Henderson"
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full bg-[#02064a] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#977DFF]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="alex@domain.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-[#02064a] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#977DFF]"
-                  />
-                </div>
+              <div>
+                <label className="text-xs font-bold text-[#102E2C] block mb-1">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter your full name"
+                  value={formData.fullName}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  className="w-full border border-[#D1EAE6] focus:border-[#008080] rounded-lg px-3.5 py-2.5 text-sm text-[#102E2C] bg-[#F5FBFA] focus:outline-none"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Phone Number *
+                  <label className="text-xs font-bold text-[#102E2C] block mb-1">
+                    Mobile Number *
                   </label>
                   <input
                     type="tel"
                     required
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="+91 98765 43210"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-[#02064a] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#977DFF]"
+                    className="w-full border border-[#D1EAE6] focus:border-[#008080] rounded-lg px-3.5 py-2.5 text-sm text-[#102E2C] bg-[#F5FBFA] focus:outline-none"
                   />
                 </div>
-
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    LinkedIn / Portfolio URL *
+                  <label className="text-xs font-bold text-[#102E2C] block mb-1">
+                    Current City *
                   </label>
                   <input
-                    type="url"
+                    type="text"
                     required
-                    placeholder="https://linkedin.com/in/..."
-                    value={formData.linkedin}
-                    onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
-                    className="w-full bg-[#02064a] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#977DFF]"
+                    placeholder="e.g. Bengaluru"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full border border-[#D1EAE6] focus:border-[#008080] rounded-lg px-3.5 py-2.5 text-sm text-[#102E2C] bg-[#F5FBFA] focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Resume Upload Dropzone */}
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  Upload Resume / CV (PDF or DOCX) *
-                </label>
-                <label className="border-2 border-dashed border-[#977DFF]/30 hover:border-[#977DFF]/70 bg-[#02064a]/50 rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all">
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                  {fileName ? (
-                    <div className="flex items-center space-x-2 text-xs text-emerald-300 font-medium">
-                      <FileText className="w-4 h-4 text-emerald-400" />
-                      <span>{fileName}</span>
-                    </div>
-                  ) : (
-                    <div className="text-center space-y-1">
-                      <Upload className="w-5 h-5 text-[#977DFF] mx-auto" />
-                      <span className="text-xs text-slate-300 font-medium block">
-                        Click to browse or drag file here
-                      </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        Max file size: 10MB (PDF, DOCX)
-                      </span>
-                    </div>
-                  )}
-                </label>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  Executive Summary / Note to Recruiter
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Key accomplishments, current notice period, target compensation..."
-                  value={formData.coverNote}
-                  onChange={(e) => setFormData({ ...formData, coverNote: e.target.value })}
-                  className="w-full bg-[#02064a] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#977DFF] resize-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-[#102E2C] block mb-1">
+                    Relevant Experience
+                  </label>
+                  <select
+                    value={formData.experience}
+                    onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+                    className="w-full border border-[#D1EAE6] focus:border-[#008080] rounded-lg px-3 py-2.5 text-sm text-[#102E2C] bg-[#F5FBFA] focus:outline-none"
+                  >
+                    <option>Fresher (0–1 year)</option>
+                    <option>1–3 years</option>
+                    <option>3–5 years</option>
+                    <option>5+ years</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-[#102E2C] block mb-1">
+                    Availability
+                  </label>
+                  <select
+                    value={formData.availability}
+                    onChange={(e) => setFormData({ ...formData, availability: e.target.value })}
+                    className="w-full border border-[#D1EAE6] focus:border-[#008080] rounded-lg px-3 py-2.5 text-sm text-[#102E2C] bg-[#F5FBFA] focus:outline-none"
+                  >
+                    <option>Immediate</option>
+                    <option>Within 15 days</option>
+                    <option>Within 30 days</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="w-full btn-gradient-primary py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2"
+                  className="w-full py-3 rounded-lg bg-[#008080] hover:bg-[#004D4D] text-white text-sm font-bold transition-colors"
                 >
-                  {loading ? (
-                    <span>Submitting Application...</span>
-                  ) : (
-                    <>
-                      <span>Submit Application Confidentially</span>
-                      <Send className="w-4 h-4" />
-                    </>
-                  )}
+                  Submit Application
                 </button>
-                <div className="text-center text-[10px] text-slate-400 mt-2">
-                  Prostaffino adheres strictly to GDPR, CCPA, and global candidate privacy standards.
-                </div>
               </div>
-
             </form>
           )}
         </div>
-
       </div>
     </div>
   );
 }
-

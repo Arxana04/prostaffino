@@ -1,52 +1,60 @@
 export const testimonialsData = [
+  // Slide 1 (3 cards)
   {
     id: 1,
-    quote: "Prostaffino transformed our executive search process. When we needed a Chief AI Officer within 30 days to close our Series C round, their talent mapping pinpointed candidates we couldn't reach through standard channels. Their candidate exceeded every benchmark.",
-    author: "Elena Rostova",
-    role: "Chief Executive Officer",
-    company: "Aetheria Cloud Systems",
-    location: "San Francisco, USA",
-    rating: 5,
-    highlight: "Chief AI Officer Placed in 24 Days"
+    slide: 0,
+    quoteParts: [
+      { text: "Prostaffino made hiring our regional operations and hospitality support teams effortless. We received ", bold: false },
+      { text: "direct calls from verified local candidates within hours", bold: true },
+      { text: " and closed 12 open positions in under two days.", bold: false }
+    ],
+    author: "Nand Kumar",
+    company: "Club Oxygen"
   },
   {
     id: 2,
-    quote: "We engaged Prostaffino for a 60-person volume hiring ramp-up for our new R&D center. Not only did they complete the sprint two weeks ahead of schedule, but the 12-month retention rate stands at a staggering 97%. Truly exceptional partner.",
-    author: "Arjun Venkatesh",
-    role: "VP of Engineering & GCC Lead",
-    company: "Novaflow Technologies",
-    location: "Bangalore, India",
-    rating: 5,
-    highlight: "60 High-Tech Hires Scaled Seamlessly"
+    slide: 0,
+    quoteParts: [
+      { text: "Finding dependable pharmacy assistants, telecallers, and clinic staff used to take weeks. With Prostaffino, ", bold: false },
+      { text: "pre-screened candidates matched our exact city locality", bold: true },
+      { text: ", cutting our hiring turnaround by half.", bold: false }
+    ],
+    author: "Nidhi",
+    company: "Jiva Ayurvedic Pharmacy Pvt. Ltd."
   },
   {
     id: 3,
-    quote: "As an enterprise financial institution, our compliance requirements are uncompromising. Prostaffino's contract staffing team delivered vetted cloud security consultants with flawless background verifications and immediate operational readiness.",
-    author: "Marcus Sterling",
-    role: "Global Head of Human Capital",
-    company: "Vanguard Global Capital",
-    location: "London, UK",
-    rating: 5,
-    highlight: "100% Audit & Compliance Accuracy"
+    slide: 0,
+    quoteParts: [
+      { text: "For high-volume customer support and back-office hiring, ", bold: false },
+      { text: "posting a job took less than 1 minute", bold: true },
+      { text: " and the candidate response quality on the mobile recruiter app was outstanding.", bold: false }
+    ],
+    author: "Chetna",
+    company: "Silaris Informations Pvt. Ltd."
   },
+
+  // Slide 2 (2 cards)
   {
     id: 4,
-    quote: "Their Talent Pool Analysis gave our leadership team granular data on competitor compensation brackets and engineering density across three continents. It fundamentally reshaped our global expansion roadmap and saved us millions.",
-    author: "Sophie Laurent",
-    role: "Chief People Officer",
-    company: "OmniHealth Innovations",
-    location: "Zurich / Singapore",
-    rating: 5,
-    highlight: "Strategic Talent Intelligence Delivered"
+    slide: 1,
+    quoteParts: [
+      { text: "We scaled our field sales and telemarketing squads across multiple cities seamlessly. ", bold: false },
+      { text: "Direct candidate calling saved endless back-and-forth", bold: true },
+      { text: " and let us interview only serious, relevant applicants.", bold: false }
+    ],
+    author: "Arun",
+    company: "Financebuddy"
+  },
+  {
+    id: 5,
+    slide: 1,
+    quoteParts: [
+      { text: "Prostaffino is our go-to platform for urgent staffing needs. The ", bold: false },
+      { text: "48-hour hiring speed and zero-friction dashboard", bold: true },
+      { text: " help us onboard sales and admin talent faster than any agency.", bold: false }
+    ],
+    author: "Anamika",
+    company: "Dealmoney"
   }
 ];
-
-export const clientLogos = [
-  { name: "Apex Global", industry: "Enterprise Cloud" },
-  { name: "Hyperion AI", industry: "Foundation Models" },
-  { name: "Stratford & Co", industry: "Investment Banking" },
-  { name: "BioGenix Lab", industry: "Biotechnology" },
-  { name: "QuantumScale", industry: "SaaS Infrastructure" },
-  { name: "Meridian Logistics", industry: "Global Commerce" }
-];
-

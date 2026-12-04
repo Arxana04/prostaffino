@@ -4,56 +4,35 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
         brand: {
-          abyss: '#00033D',      // Deepest midnight navy
-          night: '#02064a',      // Dark base
-          navy: '#0600AB',       // Deep Royal Ultramarine
-          electric: '#0033FF',   // Electric Blue
-          violet: '#977DFF',     // Luminous Purple / Violet
-          blossom: '#FFCCF2',    // Lilac Pink Accent
-          mist: '#F2E6EE',       // Pale Soft Rose Tint
-          card: 'rgba(6, 0, 171, 0.16)',
-          cardHover: 'rgba(151, 125, 255, 0.18)',
-          glass: 'rgba(255, 255, 255, 0.04)',
-          border: 'rgba(151, 125, 255, 0.22)',
-          borderGlow: 'rgba(0, 51, 255, 0.45)',
+          teal: '#008080',       // Primary brand colour — Dark Teal
+          mint: '#E0F7F4',       // Secondary colour — Mint
+          deep: '#004D4D',       // Deep teal
+          ink: '#102E2C',        // Primary text
+          muted: '#486865',      // Secondary muted teal-slate text
+          bg: '#F5FBFA',         // Page background
+          surface: '#FFFFFF',    // Card surfaces
+          border: '#D1EAE6',     // Subtle thin border
+          turquoise: '#2A9D8F',  // Muted turquoise for ambient hero gradient blending
         }
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-        display: ['Plus Jakarta Sans', 'sans-serif'],
+        sans: ['Manrope', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        display: ['Manrope', 'Plus Jakarta Sans', 'sans-serif'],
       },
-      backgroundImage: {
-        'gradient-g1': 'linear-gradient(135deg, #F2E6EE 0%, #977DFF 100%)',
-        'gradient-g2': 'linear-gradient(135deg, #FFCCF2 0%, #977DFF 50%, #0033FF 100%)',
-        'gradient-g3': 'linear-gradient(135deg, #977DFF 0%, #0033FF 50%, #0600AB 100%)',
-        'gradient-g4': 'linear-gradient(135deg, #0033FF 0%, #0600AB 50%, #00033D 100%)',
-        'gradient-hero': 'radial-gradient(ellipse at top, #0600AB 0%, #00033D 65%)',
-        'gradient-glow': 'radial-gradient(circle at 50% 50%, rgba(151, 125, 255, 0.18) 0%, rgba(0, 3, 61, 0) 70%)',
+      borderRadius: {
+        'card': '12px',
+        'panel': '16px',
       },
       boxShadow: {
-        'glow-sm': '0 0 20px rgba(151, 125, 255, 0.25)',
-        'glow-md': '0 0 35px rgba(0, 51, 255, 0.35)',
-        'glow-lg': '0 0 55px rgba(151, 125, 255, 0.4)',
-        'glow-violet': '0 10px 40px -10px rgba(151, 125, 255, 0.5)',
-        'glow-blue': '0 10px 40px -10px rgba(0, 51, 255, 0.5)',
-      },
-      animation: {
-        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'float': 'float 6s ease-in-out infinite',
-      },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-10px)' },
-        }
+        'subtle': '0 2px 10px -2px rgba(16, 46, 44, 0.05)',
+        'elevated': '0 12px 32px -8px rgba(0, 77, 77, 0.12)',
+        'hero-card': '0 20px 44px -12px rgba(0, 77, 77, 0.16)',
       }
     },
   },
   plugins: [],
 }
-

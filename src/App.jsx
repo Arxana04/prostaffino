@@ -1,159 +1,117 @@
 import React, { useState } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
-import BetterTogetherSection from './components/BetterTogetherSection';
-import TalentServices from './components/TalentServices';
-import TalentInfographic from './components/TalentInfographic';
-import Workflow from './components/Workflow';
-import TalentCalculator from './components/TalentCalculator';
-import HRServicesSuite from './components/HRServicesSuite';
-import Industries from './components/Industries';
-import JobBoard from './components/JobBoard';
-import WhyUs from './components/WhyUs';
-import Testimonials from './components/Testimonials';
-import ContactSection from './components/ContactSection';
+import HeroLoader from './components/HeroLoader';
+import IndustryConnectionsSection from './components/IndustryConnectionsSection';
+import CategoriesSection from './components/CategoriesSection';
+import FeaturedJobsSection from './components/FeaturedJobsSection';
+import HowItWorksSection from './components/HowItWorksSection';
+import AudienceSections from './components/AudienceSections';
+import PlatformBenefits from './components/PlatformBenefits';
 import FAQ from './components/FAQ';
+import FinalCTA from './components/FinalCTA';
 import Footer from './components/Footer';
-import SearchModal from './components/SearchModal';
-import QuoteModal from './components/QuoteModal';
+import AuthModal from './components/AuthModal';
 import ApplyModal from './components/ApplyModal';
-import PostJobModal from './components/PostJobModal';
+import StartHiringModal from './components/StartHiringModal';
 
 export default function App() {
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [quoteOpen, setQuoteOpen] = useState(false);
-  const [quoteData, setQuoteData] = useState(null);
-  const [applyOpen, setApplyOpen] = useState(false);
-  const [selectedJob, setSelectedJob] = useState(null);
-  const [postJobOpen, setPostJobOpen] = useState(false);
+  const [selectedIndustry, setSelectedIndustry] = useState('All');
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [startHiringOpen, setStartHiringOpen] = useState(false);
+  const [applyJob, setApplyJob] = useState(null);
+  const [heroRevealed, setHeroRevealed] = useState(false);
+  const [loaderDone, setLoaderDone] = useState(false);
 
-  // Attach global shortcut for search
-  window.__openSearchModal = () => setSearchOpen(true);
-
-  const handleOpenQuote = (data = null) => {
-    setQuoteData(data);
-    setQuoteOpen(true);
-  };
-
-  const handleApplyJob = (job) => {
-    setSelectedJob(job);
-    setApplyOpen(true);
-  };
-
-  const handleSelectServiceQuote = (serviceName) => {
-    handleOpenQuote({ service: serviceName });
-  };
-
-  const handleExploreServices = () => {
-    const el = document.getElementById('services');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const scrollToJobs = (industry = null) => {
+    if (industry) {
+      setSelectedIndustry(industry);
+    }
+    const el = document.getElementById('featured-jobs');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#00033D] text-slate-100 flex flex-col font-sans selection:bg-[#977DFF] selection:text-[#00033D]">
-      {/* Fixed Sticky Header */}
-      <Header 
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenQuote={() => handleOpenQuote()}
+    <div className="min-h-screen bg-[#F5FBFA] text-[#102E2C] flex flex-col font-sans selection:bg-[#008080] selection:text-[#E0F7F4]">
+      {/* Top-Right Palette Dots Intro Loader */}
+      {!loaderDone && (
+        <HeroLoader
+          onReveal={() => setHeroRevealed(true)}
+          onComplete={() => setLoaderDone(true)}
+        />
+      )}
+
+      {/* Minimal Horizontal Navigation Bar */}
+      <Header
+        onOpenLogin={() => setLoginOpen(true)}
+        onOpenStartHiring={() => setStartHiringOpen(true)}
       />
 
-      {/* Main Content Sections */}
+      {/* Main Homepage Flow */}
       <main className="flex-1">
-        {/* Full-Screen Hero Section with the fitted team photo as immersive background + lightbox */}
-        <Hero 
-          onOpenQuote={() => handleOpenQuote()}
-          onExploreServices={handleExploreServices}
+        {/* Hero Section */}
+        <Hero
+          isRevealed={heroRevealed}
+          onFindJob={() => scrollToJobs('All')}
+          onStartHiring={() => setStartHiringOpen(true)}
         />
 
-        {/* Dedicated "Better Together" Widescreen Photo & Squad Assembler Section */}
-        <BetterTogetherSection 
-          onOpenQuoteWithSquad={(data) => handleOpenQuote(data)}
+        {/* Our Industry Connections */}
+        <IndustryConnectionsSection onExploreMore={() => scrollToJobs('All')} />
+
+        {/* 1. Find Jobs: Browse by Category & Featured Job Opportunities */}
+        <CategoriesSection onSelectCategory={(ind) => scrollToJobs(ind)} />
+
+        <FeaturedJobsSection
+          selectedIndustry={selectedIndustry}
+          onChangeIndustry={setSelectedIndustry}
+          onApplyJob={(job) => setApplyJob(job)}
         />
 
-        {/* 6 Core Talent Acquisition Services (Permanent, Contract, Executive Search, Volume, Talent Pool, RPO) */}
-        <TalentServices 
-          onSelectServiceQuote={handleSelectServiceQuote}
+        {/* 2. Find Talent: Employers & Job Seekers */}
+        <AudienceSections
+          onFindJob={() => scrollToJobs('All')}
+          onStartHiring={() => setStartHiringOpen(true)}
         />
 
-        {/* Empirical Performance Comparison Infographic (Legacy Agencies vs. Prostaffino) */}
-        <TalentInfographic 
-          onOpenQuote={() => handleOpenQuote()}
-        />
+        {/* 3. How It Works — Three Simple Steps */}
+        <HowItWorksSection />
 
-        {/* 5-Stage Precision Recruitment Pipeline */}
-        <Workflow 
-          onOpenQuote={() => handleOpenQuote()}
-        />
+        {/* 4. About Us: Platform Benefits, FAQs & Final CTA */}
+        <PlatformBenefits />
 
-        {/* Interactive Talent SLA & Cost Calculator */}
-        <TalentCalculator 
-          onOpenQuoteWithData={(data) => handleOpenQuote(data)}
-        />
-
-        {/* Extended Complete HR Services Suite */}
-        <HRServicesSuite 
-          onOpenQuote={() => handleOpenQuote()}
-        />
-
-        {/* Industry Verticals */}
-        <Industries 
-          onOpenQuote={() => handleOpenQuote()}
-        />
-
-        {/* Candidate Portal & Active Job Board */}
-        <JobBoard 
-          onApplyJob={handleApplyJob}
-          onOpenQuote={() => setPostJobOpen(true)}
-        />
-
-        {/* Why Choose Prostaffino? Advantage & 25-Year Experience */}
-        <WhyUs 
-          onOpenQuote={() => handleOpenQuote()}
-        />
-
-        {/* Client Testimonials & Enterprise Logos */}
-        <Testimonials />
-
-        {/* FAQ Section */}
         <FAQ />
 
-        {/* Contact Us & Direct Quote Section */}
-        <ContactSection />
+        <FinalCTA
+          onFindJob={() => scrollToJobs('All')}
+          onStartHiring={() => setStartHiringOpen(true)}
+        />
       </main>
 
-      {/* Footer */}
-      <Footer 
-        onOpenQuote={() => handleOpenQuote()}
+      {/* Professional Footer */}
+      <Footer
+        onOpenLogin={() => setLoginOpen(true)}
+        onOpenStartHiring={() => setStartHiringOpen(true)}
       />
 
-      {/* Interactive Global Modals */}
-      <SearchModal 
-        isOpen={searchOpen} 
-        onClose={() => setSearchOpen(false)}
-        onSelectService={(serviceId) => {
-          const el = document.getElementById(`service-${serviceId}`);
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onSelectJob={(job) => {
-          handleApplyJob(job);
-        }}
+      {/* Interactive Modals */}
+      <AuthModal
+        isOpen={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        onSwitchToHire={() => setStartHiringOpen(true)}
       />
 
-      <QuoteModal 
-        isOpen={quoteOpen} 
-        onClose={() => setQuoteOpen(false)} 
-        initialData={quoteData}
+      <ApplyModal
+        isOpen={Boolean(applyJob)}
+        onClose={() => setApplyJob(null)}
+        job={applyJob}
       />
 
-      <ApplyModal 
-        isOpen={applyOpen} 
-        onClose={() => setApplyOpen(false)} 
-        job={selectedJob}
-      />
-
-      <PostJobModal 
-        isOpen={postJobOpen}
-        onClose={() => setPostJobOpen(false)}
+      <StartHiringModal
+        isOpen={startHiringOpen}
+        onClose={() => setStartHiringOpen(false)}
       />
     </div>
   );

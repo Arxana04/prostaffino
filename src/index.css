@@ -4,110 +4,295 @@
 
 @layer base {
   :root {
-    --brand-abyss: #00033D;
-    --brand-navy: #0600AB;
-    --brand-electric: #0033FF;
-    --brand-violet: #977DFF;
-    --brand-blossom: #FFCCF2;
-    --brand-mist: #F2E6EE;
+    --brand-teal: #008080;
+    --brand-mint: #E0F7F4;
+    --brand-deep: #004D4D;
+    --brand-ink: #102E2C;
+    --brand-bg: #F5FBFA;
+    --brand-surface: #FFFFFF;
   }
 
   body {
-    background-color: #00033D;
-    color: #e2e8f0;
+    background-color: #F5FBFA;
+    color: #102E2C;
     overflow-x: hidden;
   }
 
-  /* Custom subtle scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
   }
+
   ::-webkit-scrollbar-track {
-    background: #00033D;
+    background: #F5FBFA;
   }
+
   ::-webkit-scrollbar-thumb {
-    background: #1b1e5a;
+    background: #9CC9C4;
     border-radius: 4px;
   }
+
   ::-webkit-scrollbar-thumb:hover {
-    background: #977DFF;
+    background: #008080;
   }
 }
 
-/* Radiant gradient text */
-.text-gradient-primary {
-  background: linear-gradient(135deg, #F2E6EE 0%, #FFCCF2 30%, #977DFF 70%, #0033FF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* =========================================================
+   Hero Ambient Breathing Gradient Keyframes (slow continuous pulse)
+   ========================================================= */
+@keyframes ambientBreathePrimary {
+
+  0%,
+  100% {
+    transform: translate(2%, -2%) scale(0.92);
+    opacity: 0.48;
+  }
+
+  50% {
+    transform: translate(-5%, 4%) scale(1.18);
+    opacity: 1;
+  }
 }
 
-.text-gradient-accent {
-  background: linear-gradient(135deg, #FFCCF2 0%, #977DFF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+@keyframes ambientBreatheSecondary {
+
+  0%,
+  100% {
+    transform: translate(-2%, 2%) scale(1.12);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: translate(5%, -4%) scale(0.88);
+    opacity: 0.42;
+  }
 }
 
-.text-gradient-electric {
-  background: linear-gradient(135deg, #977DFF 0%, #0033FF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+@keyframes ambientBreatheAccent {
+
+  0%,
+  100% {
+    transform: translate(0%, 0%) scale(0.9);
+    opacity: 0.38;
+  }
+
+  50% {
+    transform: translate(-4%, -3%) scale(1.18);
+    opacity: 0.88;
+  }
 }
 
-/* Glassmorphism cards */
-.glass-panel {
-  background: rgba(6, 0, 171, 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(151, 125, 255, 0.18);
+@keyframes ambientPulseWash {
+
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.97);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
 }
 
-.glass-panel-hover {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.glass-panel-hover:hover {
-  background: rgba(151, 125, 255, 0.14);
-  border-color: rgba(151, 125, 255, 0.45);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 40px -10px rgba(0, 51, 255, 0.35);
+.animate-ambient-primary {
+  animation: ambientBreathePrimary 8s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-.glass-card-deep {
-  background: radial-gradient(120% 120% at 50% 0%, rgba(6, 0, 171, 0.28) 0%, rgba(0, 3, 61, 0.75) 100%);
-  border: 1px solid rgba(151, 125, 255, 0.2);
+.animate-ambient-secondary {
+  animation: ambientBreatheSecondary 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-/* Gradient buttons */
-.btn-gradient-primary {
-  background: linear-gradient(135deg, #977DFF 0%, #0033FF 100%);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 8px 24px -6px rgba(0, 51, 255, 0.6);
-  transition: all 0.3s ease;
-}
-.btn-gradient-primary:hover {
-  background: linear-gradient(135deg, #FFCCF2 0%, #977DFF 50%, #0033FF 100%);
-  box-shadow: 0 12px 30px -4px rgba(151, 125, 255, 0.7);
-  transform: translateY(-2px);
-  color: #00033D;
+.animate-ambient-accent {
+  animation: ambientBreatheAccent 7s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-.btn-glass {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(151, 125, 255, 0.3);
-  color: #F2E6EE;
-  transition: all 0.2s ease;
-}
-.btn-glass:hover {
-  background: rgba(151, 125, 255, 0.2);
-  border-color: #977DFF;
-  color: #ffffff;
+.animate-ambient-wash {
+  animation: ambientPulseWash 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-/* Animated gradient orb / glow */
-.bg-radial-mesh {
-  background-image: 
-    radial-gradient(circle at 15% 20%, rgba(151, 125, 255, 0.15) 0%, transparent 40%),
-    radial-gradient(circle at 85% 30%, rgba(0, 51, 255, 0.2) 0%, transparent 45%),
-    radial-gradient(circle at 50% 80%, rgba(6, 0, 171, 0.25) 0%, transparent 50%);
+/* =========================================================
+   Gentle Independent Hero Card Floating Animations (4–8px)
+   ========================================================= */
+@keyframes floatSlowMain {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
+@keyframes floatSlowUpper {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes floatSlowLower {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-main {
+  animation: floatSlowMain 7s ease-in-out infinite;
+}
+
+.animate-float-upper {
+  animation: floatSlowUpper 6s ease-in-out 0.9s infinite;
+}
+
+.animate-float-lower {
+  animation: floatSlowLower 8s ease-in-out 1.6s infinite;
+}
+
+@keyframes industryCurveFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    stroke-dashoffset: -280;
+  }
+}
+
+@keyframes industryTailFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    stroke-dashoffset: -28;
+  }
+}
+
+.animate-industry-curve {
+  animation: industryCurveFlow 5.5s linear infinite;
+}
+
+.animate-industry-tail {
+  animation: industryTailFlow 2.2s linear infinite;
+}
+
+/* Staggered Entrance & Scroll Reveal */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-entrance-1 {
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-entrance-2 {
+  opacity: 0;
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+}
+
+.animate-entrance-3 {
+  opacity: 0;
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+.animate-entrance-4 {
+  opacity: 0;
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.22s ease-out forwards;
+}
+
+.reveal-block {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-ambient-primary,
+  .animate-ambient-secondary,
+  .animate-ambient-accent,
+  .animate-ambient-wash,
+  .animate-float-main,
+  .animate-float-upper,
+  .animate-float-lower,
+  .animate-entrance-1,
+  .animate-entrance-2,
+  .animate-entrance-3,
+  .animate-entrance-4,
+  .animate-industry-curve,
+  .animate-industry-tail {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  @keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.22s ease-out forwards;
+}
+
+.reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
