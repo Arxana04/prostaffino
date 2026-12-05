@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin, Briefcase, Clock, Search, ArrowRight } from 'lucide-react';
-import { featuredJobs } from '../data/jobsData';
+import { subscribeStore } from '../data/platformStore';
+import { publicApi } from '../services/adminApi';
+import { trackAnalyticsEvent } from '../services/analyticsClient';
 import RevealSection from './RevealSection';
 
 export default function FeaturedJobsSection({
@@ -9,6 +11,22 @@ export default function FeaturedJobsSection({
   onApplyJob
 }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [jobs, setJobs] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      publicApi.getPublishedJobs().then((list) => {
+        if (active) setJobs(list);
+      });
+    };
+    refresh();
+    const unsub = subscribeStore(refresh);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
 
   const filterOptions = [
     'All',
@@ -20,7 +38,7 @@ export default function FeaturedJobsSection({
     'Technology'
   ];
 
-  const filteredJobs = featuredJobs.filter((job) => {
+  const filteredJobs = jobs.filter((job) => {
     const matchesIndustry = selectedIndustry === 'All' || job.industry === selectedIndustry;
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
@@ -68,7 +86,10 @@ export default function FeaturedJobsSection({
                 <button
                   key={ind}
                   type="button"
-                  onClick={() => onChangeIndustry(ind)}
+                  onClick={() => {
+                    onChangeIndustry(ind);
+                    trackAnalyticsEvent('job_interaction', { industry: ind, actionType: 'filter_select' });
+                  }}
                   className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all border ${
                     active
                       ? 'bg-[#008080] text-white border-[#008080] shadow-subtle'

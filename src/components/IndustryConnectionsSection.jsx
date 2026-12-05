@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { DEFAULT_PARTNERS, loadStore, subscribeStore } from '../data/platformStore';
 import RevealSection from './RevealSection';
 
 const WAVE_PATH =
@@ -21,41 +22,9 @@ const PALETTE_DOTS = [
 ];
 
 const LOOP_SECONDS = 14;
+const HEADING_DOT_COLORS = ['#60717D', '#28888B', '#79B9B3', '#C3E0D9'];
 
-const COMPANY_NODES = [
-  {
-    id: 'iks',
-    name: 'IKS Health',
-    sector: 'Healthcare Enablement',
-    description:
-      'Partnering across clinical support, care coordination, and healthcare operations roles helping medical teams deliver stronger patient outcomes.',
-    logoType: 'image',
-    logoSrc: '/images/logos/iks-health.png',
-    // Anchored above Node 1 (cx=166, cy=111 in 1024x395)
-    anchorStyle: { left: '12.01%', bottom: '75.70%' }
-  },
-  {
-    id: 'data-marshall',
-    name: 'Data Marshall',
-    sector: 'Data & Revenue Ops',
-    description:
-      'Connecting skilled back-office, data analytics, and revenue-cycle specialists with technology-driven healthcare and enterprise operations.',
-    logoType: 'image',
-    logoSrc: '/images/logos/data-marshall.png',
-    // Anchored below Node 2 (cx=398, cy=261 in 1024x395)
-    anchorStyle: { left: '34.67%', top: '70.38%' }
-  },
-  {
-    id: 'medicine',
-    name: 'Medicine',
-    sector: 'Healthcare & Pharmacy',
-    description:
-      'Supporting clinics, diagnostic labs, and pharmacies with dependable medical assistants, ward coordinators, and patient care staff.',
-    logoType: 'medicine',
-    // Anchored above Node 3 (cx=643, cy=111 in 1024x395)
-    anchorStyle: { left: '58.59%', bottom: '75.70%' }
-  }
-];
+const COMPANY_NODES = DEFAULT_PARTNERS;
 
 function CompanyLogoGraphic({ company }) {
   if (company.logoType === 'image') {
@@ -86,8 +55,15 @@ function CompanyLogoGraphic({ company }) {
 export default function IndustryConnectionsSection({ onExploreMore }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hoveredId, setHoveredId] = useState(null);
+  const [partners, setPartners] = useState(() => loadStore().partners || COMPANY_NODES);
   const wavePathRef = useRef(null);
   const dotRefs = useRef([]);
+
+  useEffect(() => {
+    return subscribeStore((next) => {
+      if (next.partners) setPartners(next.partners);
+    });
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -150,12 +126,30 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
   return (
     <section
       id="industry-connections"
-      className="bg-[#F0F8F5] border-t border-[#D3E7E3]/70 pt-10 sm:pt-14 pb-10 sm:pb-12"
+      className="relative isolate bg-[#F0F8F5] border-t border-[#D3E7E3]/70 pt-10 sm:pt-14 pb-10 sm:pb-12"
     >
-      <div className="max-w-screen-2xl mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="pointer-events-none select-none absolute inset-0 overflow-hidden opacity-10 sm:opacity-[0.13] mix-blend-multiply [mask-image:linear-gradient(to_bottom,transparent,black_16%,black_84%,transparent)]">
+        <img
+          src="/images/industry-connections-background.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full scale-[1.04] object-cover object-[70%_center]"
+        />
+      </div>
+      <div className="relative max-w-screen-2xl mx-auto px-5 sm:px-8 lg:px-12">
         <RevealSection>
-          <div className="mb-2 sm:mb-4 flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-[#17344b] tracking-tight">
+          <div className="mb-11 sm:mb-8 md:mb-5 flex items-center justify-between">
+            <h2 className="flex items-center gap-3 sm:gap-5 text-lg sm:text-xl lg:text-2xl font-extrabold text-[#17344b] tracking-tight">
+              <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1.5 sm:gap-2">
+                {HEADING_DOT_COLORS.map((color, index) => (
+                  <span
+                    key={color}
+                    className="industry-heading-dot size-2.5 sm:size-3 rounded-full"
+                    style={{ backgroundColor: color, animationDelay: `${index * 180}ms` }}
+                  />
+                ))}
+              </span>
               Our Industry Connections
             </h2>
             <span className="hidden sm:inline-block text-xs font-medium text-[#486865]">
@@ -288,7 +282,7 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
             </svg>
 
             {/* Interactive Company Logo Cards (stretch ONLY horizontally on hover; logo stays fixed on the left) */}
-            {COMPANY_NODES.map((company) => {
+            {partners.map((company) => {
               const isExpanded = hoveredId === company.id;
               return (
                 <div

@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Check } from 'lucide-react';
+import { addEmployerRequest } from '../data/platformStore';
+import { trackAnalyticsEvent } from '../services/analyticsClient';
 
 export default function StartHiringModal({ isOpen, onClose }) {
   const [formData, setFormData] = useState({
@@ -11,23 +13,30 @@ export default function StartHiringModal({ isOpen, onClose }) {
     salaryRange: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const startedRef = useRef(false);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape' && isOpen) resetClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    addEmployerRequest(formData);
+    trackAnalyticsEvent('form_submitted', { formType: 'enquiry' });
     setSubmitted(true);
   };
 
   const resetClose = () => {
+    if (startedRef.current && !submitted) {
+      trackAnalyticsEvent('form_abandoned', { formType: 'enquiry' });
+    }
+    startedRef.current = false;
     setSubmitted(false);
     onClose();
   };

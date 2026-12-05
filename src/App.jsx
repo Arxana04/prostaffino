@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import HeroLoader from './components/HeroLoader';
@@ -15,7 +15,17 @@ import AuthModal from './components/AuthModal';
 import ApplyModal from './components/ApplyModal';
 import StartHiringModal from './components/StartHiringModal';
 
-export default function App() {
+const AdminPortal = lazy(() => import('./admin/AdminPortal'));
+const CandidateApplicationPage = lazy(() => import('./components/CandidateApplicationPage'));
+
+function isAdminRoute() {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const host = window.location.hostname.toLowerCase();
+  return path === '/admin' || path.startsWith('/admin/') || host.startsWith('admin.');
+}
+
+function PublicSite() {
   const [selectedIndustry, setSelectedIndustry] = useState('All');
   const [loginOpen, setLoginOpen] = useState(false);
   const [startHiringOpen, setStartHiringOpen] = useState(false);
@@ -115,4 +125,26 @@ export default function App() {
       />
     </div>
   );
+}
+
+export default function App() {
+  if (isAdminRoute()) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#F5FBFA] flex items-center justify-center text-sm font-semibold text-[#008080]">
+            Loading ProStaffino Admin Console...
+          </div>
+        }
+      >
+        <AdminPortal />
+      </Suspense>
+    );
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/apply') {
+    return <Suspense fallback={null}><CandidateApplicationPage /></Suspense>;
+  }
+
+  return <PublicSite />;
 }

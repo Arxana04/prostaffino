@@ -6,7 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
-    host: true
+    host: '127.0.0.1',
+    strictPort: true,
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/backend/**'],
+    },
+    proxy: {
+      '/api/v1': { target: 'http://127.0.0.1:4001', changeOrigin: false },
+    },
   }
 })
 

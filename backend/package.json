@@ -1,0 +1,55 @@
+{
+  "name": "prostaffino-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "dev": "npm run build && node --env-file=.env --env-file-if-exists=.local/auth.env --env-file-if-exists=.local/intake.env dist/server.js",
+    "start": "node --env-file=.env --env-file-if-exists=.local/auth.env --env-file-if-exists=.local/intake.env dist/server.js",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "node scripts/local-db.mjs",
+    "db:migrate": "npm run build && node --env-file=.env.migrate dist/db/migrate.js",
+    "test": "vitest run",
+    "test:db": "node --env-file=.local/database.env ./node_modules/vitest/vitest.mjs run test/database.integration.test.ts",
+    "auth:local": "node scripts/local-auth.mjs",
+    "auth:owner": "node --env-file=.local/auth.env --env-file=.env.migrate scripts/local-owner.mjs",
+    "test:auth": "PROSTAFFINO_AUTH_TEST=1 node --env-file=.local/auth.env --env-file=.env.migrate ./node_modules/vitest/vitest.mjs run test/auth.integration.test.ts",
+    "resume:local": "node scripts/local-resume.mjs",
+    "resume:worker": "node --env-file=.local/resume-worker.env dist/intake/worker-main.js",
+    "test:resume": "PROSTAFFINO_RESUME_TEST=1 node --env-file=.local/resume-worker.env --env-file=.env.migrate ./node_modules/vitest/vitest.mjs run test/resume.integration.test.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/multipart": "10.1.9",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/session": "11.2.1",
+    "@supabase/auth-js": "2.120.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.8",
+    "jose": "6.3.0",
+    "nodemailer": "10.6.3",
+    "pg": "8.23.1",
+    "pg-format": "1.0.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "^8.0.0",
+    "drizzle-kit": "0.31.11",
+    "otpauth": "9.6.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  }
+}

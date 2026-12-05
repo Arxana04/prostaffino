@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796472214382,
+      "tag": "0000_recruitment_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796472214897,
+      "tag": "0001_private_runtime_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796473005703,
+      "tag": "0002_staff_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796473007025,
+      "tag": "0003_staff_access_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796485151712,
+      "tag": "0004_resume_intake_controls",
+      "breakpoints": true
+    }
+  ]
+}

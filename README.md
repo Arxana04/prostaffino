@@ -36,6 +36,10 @@ npm install
 npm run dev
 ```
 
+## Local backend
+
+The [Phase 1 backend guide](backend/README.md) covers the loopback API, PostgreSQL setup, migrations, and tests.
+
 ## Production Build
 
 ```bash

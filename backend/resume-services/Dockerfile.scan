@@ -1,0 +1,8 @@
+FROM alpine:3.24
+RUN apk add --no-cache clamav-daemon freshclam ca-certificates \
+  && mkdir -p /var/lib/clamav \
+  && chown clamav:clamav /var/lib/clamav
+COPY clamd.conf freshclam.conf /etc/clamav/
+COPY scan-entrypoint.sh /usr/local/bin/scan-entrypoint
+USER clamav
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/scan-entrypoint"]

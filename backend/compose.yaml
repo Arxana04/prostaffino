@@ -1,0 +1,21 @@
+name: prostaffino-phase1
+services:
+  postgres:
+    image: postgres:16.15-bookworm
+    environment:
+      POSTGRES_USER: prostaffino_bootstrap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Use npm run db:local -- docker to provision credentials}
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U prostaffino_bootstrap -d postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  database:

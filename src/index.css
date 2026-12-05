@@ -195,6 +195,22 @@
   animation: industryTailFlow 2.2s linear infinite;
 }
 
+@keyframes industryHeadingDotPulse {
+  0%, 32%, 100% {
+    transform: scale(1);
+  }
+
+  16% {
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .industry-heading-dot {
+    animation: industryHeadingDotPulse 3.6s ease-in-out infinite;
+  }
+}
+
 /* Staggered Entrance & Scroll Reveal */
 @keyframes fadeSlideUp {
   from {

@@ -68,5 +68,20 @@ Strict teal-and-mint visual identity with zero unrelated accent colours:
 
 ## 5. Interactive Modals
 - **Log In Modal (`src/components/AuthModal.jsx`):** Job Seeker / Employer toggle with 10-digit mobile number verification request.
-- **Job Application Modal (`src/components/ApplyModal.jsx`):** Pre-filled with selected role metadata, capturing applicant name, mobile number, city, experience, and availability.
-- **Start Hiring Modal (`src/components/StartHiringModal.jsx`):** Employer role posting modal capturing job title, industry, city, company name, salary range, and contact details.
+- **Job Application Modal (`src/components/ApplyModal.jsx`):** Pre-filled with selected role metadata, capturing applicant name, mobile number, city, experience, and availability, persisting live to the shared platform store.
+- **Start Hiring Modal (`src/components/StartHiringModal.jsx`):** Employer role posting modal capturing job title, industry, city, company name, salary range, and contact details, routing submissions to the Admin Console queue (or auto-publishing when enabled).
+
+---
+
+## 6. Hidden Admin Console (`/admin/*` & `admin.*` Subdomain)
+Accessible strictly via `/admin` (including `/admin/analytics`, `/admin/candidates`, `/admin/pipeline`, `/admin/jobs`, `/admin/enquiries`, `/admin/reports`, `/admin/security`) or an `admin.` subdomain, with zero links or visibility on the public site:
+- **Architecture & Contracts (`docs/ADMIN_CONSOLE_SPEC.md`):** Information architecture, `/admin/*` route table, Phase 2 PostgreSQL schema additions, Fastify API contracts, and zero-PII analytics specification.
+- **Staff Auth + MFA & Step-Up Re-verification (`src/admin/AdminLogin.jsx`, `src/admin/AdminPortal.jsx`):** Mandatory credentials + 6-digit authenticator verification with RBAC (`owner`, `admin`, `recruiter`), no public registration, collapsible sidebar, global date-range filter, and Step-Up MFA prompts for high-risk actions.
+- **Overview Dashboard (`src/admin/AdminOverview.jsx`):** Visitors, application forms started, successful applications, completion/conversion rates, active positions, corporate enquiries, interactive traffic & funnel SVG trend charts, position breakdown, and recent applications.
+- **Zero-PII Website Analytics (`src/admin/AdminAnalytics.jsx`, `src/services/analyticsClient.js`):** Visitors/page views, traffic sources, device breakdown, geography, popular pages, job interactions, CTA clicks, conversion funnel, form abandonment, and upload/submission failures, strictly sanitized to block candidate PII.
+- **Candidate Database (`src/admin/AdminCandidates.jsx`):** Search, position filters (`AR Caller`, `Payment Posting`, `Medical Billing`, `Prior Authorization`, `Information Technology`, etc.), status & date filters, pagination, duplicate detection, profile drawer, scan-gated signed résumé downloads, internal notes, bulk status updates, preservation holds, and owner-only formula-neutralized CSV exports & deletion.
+- **Recruitment Pipeline (`src/admin/AdminPipeline.jsx`):** Six-stage pipeline (`New`, `Contacted`, `Shortlisted`, `Interview`, `Selected`, `Rejected`) with full transition audit history and multi-application candidate support.
+- **Job Position Management (`src/admin/AdminJobs.jsx`):** Create, edit, publish, hide, and close job positions while preserving historical applications; public job board loads published openings dynamically via `publicApi.getPublishedJobs()`.
+- **Corporate Enquiries (`src/admin/AdminEnquiries.jsx`):** Company enquiries with estimated hiring volumes, enquiry statuses, follow-up dates, and internal notes.
+- **Reports (`src/admin/AdminReports.jsx`):** Date-filtered Traffic, Recruitment Pipeline, Job-Wise Application, Form Conversion, Corporate Enquiry, and Owner-only Candidate exports in CSV, Excel, and printable PDF formats.
+- **Security, Retention & Audit Logs (`src/admin/AdminSecurity.jsx`, `src/services/adminApi.js`):** Malware scan download gating (`approved` / `scanning` / `rejected`), short-lived signed URL TTL, configurable retention policies, preservation holds, immutable action audit logs, and automated permission boundary tests (`tests/adminPermissions.test.mjs`).

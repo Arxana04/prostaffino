@@ -1,0 +1,57 @@
+name: prostaffino-resume
+services:
+  validator:
+    image: prostaffino-resume-validator:local
+    build:
+      context: ./resume-services
+      dockerfile: Dockerfile.pdf
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=28m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [validator]
+    mem_limit: 256m
+    pids_limit: 32
+    cpus: 1
+  bridge:
+    image: prostaffino-resume-validator:local
+    pull_policy: never
+    command: ["node", "--max-old-space-size=48", "loopback-bridge.mjs"]
+    depends_on: [validator]
+    ports:
+      - "127.0.0.1:55028:8080"
+    networks: [ingress, validator]
+    cap_drop: [ALL]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 96m
+  scanner:
+    image: prostaffino-resume-scanner:local
+    build:
+      context: ./resume-services
+      dockerfile: Dockerfile.scan
+    ports:
+      - "127.0.0.1:55029:3310"
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    volumes:
+      - signatures:/var/lib/clamav
+    networks: [scanner]
+    mem_limit: 3g
+    pids_limit: 64
+    cpus: 1.5
+volumes:
+  signatures:
+networks:
+  ingress: {}
+  validator:
+    internal: true
+  scanner: {}
