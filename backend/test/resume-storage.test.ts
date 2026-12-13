@@ -16,6 +16,10 @@ it('stores private objects atomically, preserves the first write, and separates 
     const putInQuarantine = createIntakeStorage(root);
     const worker = createResumeStorage(root);
 
+    const incomplete = randomUUID() + '.pdf';
+    await expect(putInQuarantine(incomplete, source, sample.length + 1)).rejects.toThrow();
+    await expect(worker.get(quarantine, incomplete)).rejects.toMatchObject({ code: 'ENOENT' });
+
     const concurrent = await Promise.all([
       putInQuarantine(key, source, sample.length),
       putInQuarantine(key, source, sample.length),

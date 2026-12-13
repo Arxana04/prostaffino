@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 import pg from 'pg';
 import { expect, it } from 'vitest';
@@ -6,44 +6,10 @@ import { signatureVersion } from '../src/intake/clamav.js';
 import { readWorkerConfig } from '../src/intake/config.js';
 import { createResumeStorage, approved, quarantine } from '../src/intake/storage.js';
 import { createResumeWorker } from '../src/intake/worker.js';
+import { pdf, submit } from './helpers/local-submission.js';
 
 const address = 'http://localhost:3000';
 const intakeEnabled = process.env.PROSTAFFINO_RESUME_TEST === '1';
-function pdf(blocked = false) {
-  const stream = 'q\nQ\n';
-  const parts = [
-    '<< /Type /Catalog /Pages 2 0 R' + (blocked ? ' /OpenAction [3 0 R /Fit]' : '') + ' >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>',
-    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream',
-  ];
-  let output = '%PDF-1.4\n';
-  const offsets = parts.map((object, index) => {
-    const start = output.length;
-    output += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
-    return start.toString().padStart(10, '0') + ' 00000 n \n';
-  });
-  const position = output.length;
-  output += 'xref\n0 5\n0000000000 65535 f \n' + offsets.join('') +
-    'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + position + '\n%%EOF\n';
-  return Buffer.from(output, 'ascii');
-}
-
-function submit(email: string, bytes: Buffer, key = randomUUID(), changes: Record<string, unknown> = {}, origin = address) {
-  const form = new FormData();
-  form.append('manifest', JSON.stringify({
-    fullName: 'Synthetic Resume Applicant', email, phone: '+911234567890', location: 'Test City',
-    experienceYears: 2.5, preferredRole: 'Test Role', recruitmentConsent: true,
-    privacyNoticeAcknowledged: true, privacyNoticeVersion: 'local-recruitment-v1',
-    resumeSha256: createHash('sha256').update(bytes).digest('hex'),
-    turnstileToken: 'local-candidate-application', ...changes,
-  }));
-  form.append('resume', new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), 'sample.pdf');
-  return fetch(address + '/api/v1/public/candidate-submissions', {
-    method: 'POST', body: form, headers: { Origin: origin, 'Idempotency-Key': key },
-  });
-}
-
 it('requires a current and parseable ClamAV signature database', () => {
   const when = Date.parse('2026-12-05T12:00:00Z');
   expect(signatureVersion('ClamAV 1.5.5/125/Sat Dec  5 10:00:00 2026', when)).toBe('ClamAV 1.5.5/125');
@@ -85,6 +51,7 @@ it.skipIf(!intakeEnabled)('keeps résumés private and pending until scan, handl
     expect((await submit(malformed, pdf(), randomUUID(), { turnstileToken: 'incorrect-test-token' })).status).toBe(422);
     expect((await submit(malformed, pdf(), randomUUID(), {}, 'http://example.test')).status).toBe(403);
     expect((await submit(malformed, Buffer.from('Not a PDF, despite the declared type'))).status).toBe(422);
+    expect((await submit(malformed, pdf(), randomUUID(), {}, address, 'image/png')).status).toBe(415);
     expect((await submit(malformed, pdf(true))).status).toBe(422);
     expect((await submit(malformed, Buffer.alloc(5_000_001, 32))).status).toBe(413);
     expect((await migration.query('SELECT count(*)::int AS total FROM recruitment.candidates WHERE email = $1', [malformed])).rows[0]).toEqual({ total: 0 });
@@ -95,6 +62,7 @@ it.skipIf(!intakeEnabled)('keeps résumés private and pending until scan, handl
     const replay = await submit(email, pdf(), duplicateKey);
     expect(replay.status).toBe(202);
     expect(await replay.json()).toEqual({ message: 'Your request was received.' });
+    expect((await submit(email, pdf(), duplicateKey, { turnstileToken: 'incorrect-test-token' })).status).toBe(422);
     expect((await submit(email, pdf(), duplicateKey, { fullName: 'Changed applicant' })).status).toBe(409);
     const pending = await record(email);
     expect(pending).toMatchObject({ state: 'pending', approved_key: null });

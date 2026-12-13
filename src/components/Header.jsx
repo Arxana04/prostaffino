@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 
-export default function Header({ onOpenLogin, onOpenStartHiring }) {
+export default function Header({ onHome, onOpenStartHiring }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('');
 
   useEffect(() => {
     const sectionMap = [
-      { id: 'categories', href: '#featured-jobs' },
       { id: 'featured-jobs', href: '#featured-jobs' },
       { id: 'employers', href: '#employers' },
       { id: 'how-it-works', href: '#how-it-works' },
@@ -67,7 +66,7 @@ export default function Header({ onOpenLogin, onOpenStartHiring }) {
       <div className="w-full px-6 sm:px-10 lg:px-16 flex items-center justify-between">
         
         {/* Left: Official ProStaffino Logo */}
-        <a href="#" className="flex items-center group" aria-label="ProStaffino Home">
+        <a href="/" className="flex items-center group" aria-label="ProStaffino Home">
           <img
             src="/images/prostaffino-logo.png"
             alt="ProStaffino"
@@ -88,7 +87,7 @@ export default function Header({ onOpenLogin, onOpenStartHiring }) {
                   />
                 )}
                 <a
-                  href={link.href}
+                  href={onHome ? link.href : '/' + link.href}
                   onClick={() => setActiveHref(link.href)}
                   aria-current={isActive ? 'location' : undefined}
                   className={`text-sm transition-colors ${
@@ -106,12 +105,12 @@ export default function Header({ onOpenLogin, onOpenStartHiring }) {
 
         {/* Right: Log In & Start Hiring */}
         <div className="hidden md:flex items-center space-x-4">
-          <button
-            onClick={onOpenLogin}
+          <a
+            href="/admin/login"
             className="px-4 py-2 text-sm font-semibold rounded-lg text-[#102E2C] hover:text-[#008080] hover:bg-[#E0F7F4]/60 transition-colors"
           >
-            Log In
-          </button>
+            Staff Login
+          </a>
 
           <button
             onClick={onOpenStartHiring}
@@ -144,7 +143,7 @@ export default function Header({ onOpenLogin, onOpenStartHiring }) {
               return (
                 <a
                   key={link.label}
-                  href={link.href}
+                  href={onHome ? link.href : '/' + link.href}
                   onClick={() => {
                     setActiveHref(link.href);
                     setMobileOpen(false);
@@ -162,15 +161,12 @@ export default function Header({ onOpenLogin, onOpenStartHiring }) {
             })}
           </div>
           <div className="pt-3 border-t border-[#D1EAE6] flex items-center gap-3">
-            <button
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenLogin();
-              }}
-              className="flex-1 py-2.5 rounded-lg border border-[#008080]/30 text-sm font-semibold text-[#102E2C]"
+            <a
+              href="/admin/login"
+              className="flex-1 py-2.5 text-center rounded-lg border border-[#008080]/30 text-sm font-semibold text-[#102E2C]"
             >
-              Log In
-            </button>
+              Staff Login
+            </a>
             <button
               onClick={() => {
                 setMobileOpen(false);

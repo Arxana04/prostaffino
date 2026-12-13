@@ -17,7 +17,7 @@ export default function Hero({ onFindJob, onStartHiring, isRevealed = true }) {
           <div className="lg:col-span-6 space-y-6 text-left">
             {/* Large Bold Stacked Headline with "Opportunities" highlighted in #008080 */}
             <h1
-              className={`-ml-[2px] lg:-ml-[3px] text-[42px] sm:text-[54px] lg:text-[64px] xl:text-[74px] font-extrabold text-[#102E2C] tracking-tight leading-[1.04] ${isRevealed ? 'animate-entrance-2' : 'opacity-0'
+              className={`hero-heading ${isRevealed ? 'animate-entrance-2' : 'opacity-0'
                 }`}
             >
               Connections<br />
@@ -28,7 +28,7 @@ export default function Hero({ onFindJob, onStartHiring, isRevealed = true }) {
 
             {/* Supporting Text */}
             <p
-              className={`text-lg sm:text-xl lg:text-[21px] text-[#486865] leading-relaxed max-w-xl ${isRevealed ? 'animate-entrance-3' : 'opacity-0'
+              className={`hero-description ${isRevealed ? 'animate-entrance-3' : 'opacity-0'
                 }`}
             >
               Bringing ambitious individuals and growing businesses together. Your next opportunity starts here.

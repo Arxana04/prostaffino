@@ -10,6 +10,12 @@ import { registerStaffRoutes } from './auth/routes.js';
 import type { IntakeConfig } from './intake/config.js';
 import { IntakeFailure } from './intake/files.js';
 import { registerIntakeRoutes } from './intake/routes.js';
+import { localChallenge } from './intake/challenge.js';
+import type { ChallengeVerifier } from './intake/challenge.js';
+import { localHttp } from './web-profile.js';
+import type { WebProfile } from './web-profile.js';
+import type { ApprovedOpener, IntakeWriter } from './intake/storage.js';
+import type { HostedMail } from './mail.js';
 
 interface AppDependencies {
   checkReadiness: () => Promise<boolean>;
@@ -18,6 +24,13 @@ interface AppDependencies {
   logStream?: Writable;
   authConfig?: AuthConfig;
   intakeConfig?: IntakeConfig;
+  web?: WebProfile;
+  challenge?: ChallengeVerifier;
+  challengeSiteKey?: string;
+  resumeRoot?: string;
+  putInQuarantine?: IntakeWriter;
+  openResume?: ApprovedOpener;
+  mail?: HostedMail;
 }
 
 const healthResponse = {
@@ -55,7 +68,11 @@ const errors = {
   503: { code: 'UNAVAILABLE', message: 'The service is temporarily unavailable.' },
 } as const;
 
-export function createApp({ checkReadiness, closeDatabase, logLevel = 'info', logStream, authConfig, intakeConfig }: AppDependencies) {
+export function createApp({ checkReadiness, closeDatabase, logLevel = 'info', logStream, authConfig, intakeConfig,
+  web = localHttp, challenge, challengeSiteKey, resumeRoot, putInQuarantine, openResume, mail }: AppDependencies) {
+  if (web.secure && intakeConfig && (!challenge || challenge === localChallenge)) {
+    throw new Error('HTTPS intake requires a Siteverify implementation.');
+  }
   const app = Fastify({
     logger: {
       level: logLevel,
@@ -70,19 +87,22 @@ export function createApp({ checkReadiness, closeDatabase, logLevel = 'info', lo
     requestIdHeader: false,
     logController: new LogController({ disableRequestLogging: true }),
     exposeHeadRoutes: false,
-    trustProxy: false,
+    trustProxy: web.behindLocalProxy ? '127.0.0.1' : false,
     bodyLimit: 16_384,
     requestTimeout: 10_000,
     connectionTimeout: 10_000,
     forceCloseConnections: 'idle',
   });
 
-  app.register(helmet, { strictTransportSecurity: false });
+  app.register(helmet, { strictTransportSecurity: web.secure ? { maxAge: 300, includeSubDomains: false } : false });
   app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header('X-Request-Id', request.id);
     reply.header('Cache-Control', 'private, no-store');
+    if (web.behindLocalProxy && request.protocol !== 'https') {
+      throw new AuthFailure(403, 'HTTPS_REQUIRED', 'Use the HTTPS application URL.');
+    }
   });
 
   app.addHook('onResponse', async (request, reply) => {
@@ -129,8 +149,10 @@ export function createApp({ checkReadiness, closeDatabase, logLevel = 'info', lo
     });
   }, { prefix: '/api/v1' });
 
-  if (authConfig) app.register(async (api) => registerStaffRoutes(api, authConfig), { prefix: '/api/v1' });
-  if (intakeConfig) app.register(async (api) => registerIntakeRoutes(api, intakeConfig), { prefix: '/api/v1' });
+  if (authConfig) app.register(async (api) => registerStaffRoutes(api, authConfig, intakeConfig?.LOCAL_CANDIDATE_RETENTION_DAYS,
+    web, resumeRoot, openResume, mail), { prefix: '/api/v1' });
+  if (intakeConfig) app.register(async (api) => registerIntakeRoutes(api, intakeConfig, web, challenge ?? localChallenge,
+    resumeRoot, challengeSiteKey, putInQuarantine), { prefix: '/api/v1' });
 
   if (closeDatabase) app.addHook('onClose', closeDatabase);
   return app;

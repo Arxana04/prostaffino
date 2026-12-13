@@ -4,6 +4,8 @@ import pg from 'pg';
 import type { AppConfig } from '../config.js';
 import { schemaMetadata } from './schema.js';
 
+const requiredSchemaVersion = 5;
+
 export function createDatabase(config: AppConfig, onIdleError: () => void) {
   const pool = new pg.Pool({
     connectionString: config.DATABASE_URL_HEALTH,
@@ -21,7 +23,7 @@ export function createDatabase(config: AppConfig, onIdleError: () => void) {
       const [row] = await db.select({ version: schemaMetadata.version })
         .from(schemaMetadata)
         .where(eq(schemaMetadata.id, 1));
-      return row?.version === 1;
+      return row?.version === requiredSchemaVersion;
     },
     close: () => pool.end(),
   };

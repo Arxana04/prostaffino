@@ -2,6 +2,22 @@ node_modules/
 dist/
 .DS_Store
 .env*
+*.env
+*.env.*
 !backend/.env.example
 !backend/.env.migrate.example
+!backend/.env.staging.example
 backend/.local/
+
+# Local credentials, authentication factors, and database exports
+*.pem
+*.key
+*.p12
+*.pfx
+*.pgpass
+*.pg_service.conf
+*.totp
+*.dump
+*.sql.gz
+staging-staff-login.txt
+supabase-staging-identities.json

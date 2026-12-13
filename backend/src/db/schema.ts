@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  boolean, check, foreignKey, index, integer, jsonb, numeric, pgSchema,
+  boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgSchema, primaryKey,
   text, timestamp, unique, uniqueIndex, uuid, varchar,
 } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
@@ -21,7 +21,7 @@ export const jobState = recruitment.enum('job_state', ['pending', 'running', 'su
 export const jobKind = recruitment.enum('job_kind', [
   'resume_scan', 'storage_reconcile', 'orphan_cleanup', 'enquiry_notification',
   'retention', 'privacy_verification', 'privacy_processing', 'operational_alert',
-  'staff_invitation', 'staff_revocation', 'candidate_purge',
+  'staff_invitation', 'staff_revocation', 'candidate_purge', 'resume_extract',
 ]);
 export const submissionKind = recruitment.enum('submission_kind', ['candidate', 'enquiry', 'privacy']);
 export const submissionState = recruitment.enum('submission_state', ['reserved', 'accepted', 'retryable']);
@@ -87,9 +87,11 @@ export const candidates = recruitment.table('candidates', {
   email: varchar('email', { length: 254 }).notNull(),
   phone: varchar('phone', { length: 16 }).notNull(),
   location: varchar('location', { length: 160 }).notNull(),
-  experienceYears: numeric('experience_years', { precision: 3, scale: 1, mode: 'number' }).notNull(),
-  preferredRole: varchar('preferred_role', { length: 160 }).notNull(),
+  experienceYears: numeric('experience_years', { precision: 3, scale: 1, mode: 'number' }),
+  preferredRole: varchar('preferred_role', { length: 160 }),
   qualifications: varchar('qualifications', { length: 1000 }),
+  talentProfile: jsonb('talent_profile'),
+  sourceJobSlug: varchar('source_job_slug', { length: 64 }),
   state: candidateState('state').default('active').notNull(),
   retentionDueAt: time('retention_due_at').notNull(),
   holdUntil: time('hold_until'),
@@ -97,12 +99,27 @@ export const candidates = recruitment.table('candidates', {
   updatedAt: updated(),
 }, (table) => [
   check('candidates_experience_range', sql`${table.experienceYears} BETWEEN 0 AND 80 AND mod(${table.experienceYears} * 2, 1) = 0`),
+  check('candidates_application_fields', sql`(${table.talentProfile} IS NULL AND ${table.experienceYears} IS NOT NULL AND ${table.preferredRole} IS NOT NULL) OR (${table.talentProfile} IS NOT NULL AND ${table.experienceYears} IS NULL AND jsonb_typeof(${table.talentProfile}) = 'object' AND ${table.talentProfile} ?& ARRAY['relocation', 'experienceBand', 'noticePeriod', 'keySkills', 'accuracyConfirmed'] AND ${table.talentProfile}->'accuracyConfirmed' = 'true'::jsonb)`),
   check('candidates_phone_e164', sql`${table.phone} ~ '^[+][1-9][0-9]{6,14}$'`),
+  check('candidates_source_job_slug_format', sql`${table.sourceJobSlug} IS NULL OR ${table.sourceJobSlug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
   index('candidates_email_idx').on(table.email),
   index('candidates_phone_idx').on(table.phone),
   index('candidates_listing_idx').on(table.createdAt.desc(), table.id.desc()),
   index('candidates_state_listing_idx').on(table.state, table.createdAt.desc(), table.id.desc()),
   index('candidates_retention_idx').on(table.retentionDueAt),
+  index('candidates_professional_search_idx').using('gin', sql`to_tsvector('simple'::regconfig, coalesce(${table.preferredRole}, '') || ' ' || ${table.location} || ' ' || coalesce(${table.qualifications}, '') || ' ' || coalesce(${table.talentProfile}->>'keySkills', ''))`),
+]);
+
+export const websiteDailyMetrics = recruitment.table('website_daily_metrics', {
+  day: date('day').notNull(),
+  event: varchar('event', { length: 32 }).notNull(),
+  context: varchar('context', { length: 16 }).notNull(),
+  total: integer('total').default(0).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.day, table.event, table.context], name: 'website_daily_metrics_pkey' }),
+  check('website_daily_metrics_total_check', sql`${table.total} >= 0`),
+  check('website_daily_metrics_event_check', sql`${table.event} IN ('page_view','cta_click','job_interaction','form_started','form_abandoned','upload_failure','submission_failure')`),
+  check('website_daily_metrics_context_check', sql`${table.context} IN ('home','about','apply','employers','contact','privacy','application','enquiry','site','job')`),
 ]);
 
 export const resumeObjects = recruitment.table('resume_objects', {
@@ -112,7 +129,7 @@ export const resumeObjects = recruitment.table('resume_objects', {
   approvedKey: varchar('approved_key', { length: 255 }).unique(),
   digest: sha256('sha256').notNull(),
   sizeBytes: integer('size_bytes').notNull(),
-  mediaType: varchar('media_type', { length: 32 }).default('application/pdf').notNull(),
+  mediaType: varchar('media_type', { length: 100 }).default('application/pdf').notNull(),
   state: resumeState('state').default('pending').notNull(),
   scanVersion: varchar('scan_version', { length: 80 }),
   verdictAt: time('verdict_at'),
@@ -121,10 +138,23 @@ export const resumeObjects = recruitment.table('resume_objects', {
 }, (table) => [
   unique('resume_objects_candidate_id_key').on(table.candidateId, table.id),
   uniqueIndex('resume_objects_approved_digest_idx').on(table.candidateId, table.digest).where(sql`${table.state} = 'approved'`),
-  check('resume_objects_pdf', sql`${table.mediaType} = 'application/pdf' AND ${table.sizeBytes} BETWEEN 1 AND 5000000`),
+  check('resume_objects_document', sql`${table.mediaType} IN ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') AND ${table.sizeBytes} BETWEEN 1 AND 5000000`),
   check('resume_objects_sha256', sql`${table.digest} ~ '^[a-f0-9]{64}$'`),
   check('resume_objects_pending_key', sql`${table.state} NOT IN ('pending', 'scanning') OR ${table.quarantineKey} IS NOT NULL`),
   check('resume_objects_approval_verdict', sql`${table.state} <> 'approved' OR (${table.approvedKey} IS NOT NULL AND ${table.verdictAt} IS NOT NULL AND ${table.scanVersion} IS NOT NULL)`),
+]);
+
+export const resumeExtractions = recruitment.table('resume_extractions', {
+  objectId: uuid('object_id').primaryKey().references(() => resumeObjects.id, { onDelete: 'cascade' }),
+  digest: sha256('source_sha256').notNull(),
+  parserVersion: varchar('parser_version', { length: 40 }).notNull(),
+  state: varchar('state', { length: 20 }).notNull(),
+  skills: text('skills').array().notNull(),
+  createdAt: created(),
+}, table => [
+  check('resume_extractions_state', sql`(${table.state} = 'indexed' AND cardinality(${table.skills}) BETWEEN 1 AND 25) OR (${table.state} = 'needs_review' AND cardinality(${table.skills}) = 0)`),
+  check('resume_extractions_digest', sql`${table.digest} ~ '^[a-f0-9]{64}$'`),
+  index('resume_extractions_skills_idx').using('gin', table.skills),
 ]);
 
 export const resumes = recruitment.table('resumes', {
@@ -164,6 +194,10 @@ export const corporateEnquiries = recruitment.table('corporate_enquiries', {
   phone: varchar('phone', { length: 16 }).notNull(),
   estimatedHiringVolume: integer('estimated_hiring_volume').notNull(),
   requirementDetails: varchar('requirement_details', { length: 4000 }).notNull(),
+  hiringBrief: jsonb('hiring_brief'),
+  noticeVersion: varchar('notice_version', { length: 50 }),
+  privacyAcknowledgedAt: timestamp('privacy_acknowledged_at', { withTimezone: true }),
+  assignedStaffId: uuid('assigned_staff_id').references(() => staff.id, { onDelete: 'set null' }),
   state: enquiryState('state').default('new').notNull(),
   createdAt: created(),
   updatedAt: updated(),
@@ -171,8 +205,18 @@ export const corporateEnquiries = recruitment.table('corporate_enquiries', {
   check('corporate_enquiries_hiring_volume', sql`${table.estimatedHiringVolume} BETWEEN 1 AND 10000`),
   check('corporate_enquiries_phone_e164', sql`${table.phone} ~ '^[+][1-9][0-9]{6,14}$'`),
   check('corporate_enquiries_converted_company', sql`${table.state} <> 'converted' OR ${table.companyId} IS NOT NULL`),
+  check('corporate_enquiries_brief_notice', sql`num_nonnulls(${table.hiringBrief}, ${table.noticeVersion}, ${table.privacyAcknowledgedAt}) IN (0, 3) AND (${table.hiringBrief} IS NULL OR jsonb_typeof(${table.hiringBrief}) = 'object')`),
   index('corporate_enquiries_state_created_idx').on(table.state, table.createdAt.desc(), table.id.desc()),
+  index('corporate_enquiries_created_idx').on(table.createdAt.desc(), table.id.desc()),
 ]);
+
+export const enquiryNotes = recruitment.table('enquiry_notes', {
+  id: id(),
+  enquiryId: uuid('enquiry_id').notNull().references(() => corporateEnquiries.id, { onDelete: 'cascade' }),
+  authorId: uuid('author_id').references(() => staff.id, { onDelete: 'set null' }),
+  body: varchar('body', { length: 2000 }).notNull(),
+  createdAt: created(),
+}, table => [index('enquiry_notes_page_idx').on(table.enquiryId, table.createdAt.desc(), table.id.desc())]);
 
 export const hiringRequirements = recruitment.table('hiring_requirements', {
   id: id(),
@@ -306,6 +350,8 @@ export const privacyRequests = recruitment.table('privacy_requests', {
   check('privacy_requests_verification_state', sql`${table.state} NOT IN ('verified', 'in_review', 'resolved') OR ${table.verifiedAt} IS NOT NULL`),
   index('privacy_requests_state_due_idx').on(table.state, table.dueAt),
   index('privacy_requests_candidate_idx').on(table.candidateId),
+  index('privacy_cases_reviewer_idx').on(table.reviewerId, table.createdAt.desc(), table.id.desc())
+    .where(sql`${table.verifiedAt} IS NOT NULL`),
 ]);
 
 export const privacyVerificationChallenges = recruitment.table('privacy_verification_challenges', {

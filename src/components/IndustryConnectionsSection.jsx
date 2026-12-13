@@ -3,10 +3,14 @@ import { DEFAULT_PARTNERS, loadStore, subscribeStore } from '../data/platformSto
 import RevealSection from './RevealSection';
 
 const WAVE_PATH =
-  'M 16 180 C 70 160, 108 111, 166 111 C 245 111, 315 261, 398 261 C 482 261, 560 111, 643 111 C 728 111, 805 168, 892 168';
+  'M 16 180 C 58 164, 90 111, 138 111 C 202 111, 266 261, 330 261 C 395 261, 459 111, 524 111 C 588 111, 652 261, 716 261 C 782 261, 845 175, 908 175';
 
-// 12 equally-spaced tracing dots cycling uniformly through the 4-colour teal palette
+// 16 equally-spaced tracing dots cycling uniformly through the 4-colour teal palette
 const PALETTE_DOTS = [
+  '#4A8282',
+  '#008083',
+  '#79B9B3',
+  '#B5DCD6',
   '#4A8282',
   '#008083',
   '#79B9B3',
@@ -46,7 +50,7 @@ function CompanyLogoGraphic({ company }) {
         </div>
       </div>
       <span className="text-[10px] sm:text-[11px] font-extrabold text-[#1F4A47] tracking-tight leading-none">
-        Medicine
+        {company.name || 'Medusind'}
       </span>
     </div>
   );
@@ -162,7 +166,7 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
               viewBox="0 0 1024 395"
               className="w-full h-auto block select-none"
               role="img"
-              aria-label="Our Industry Connections: IKS Health, Data Marshall, Medicine, and More connections"
+              aria-label="Our Industry Connections: IKS Health, Data Marshall, Medusind, Transcom, and More connections"
             >
               {/* Main clean soft sage-mint wave path */}
               <path
@@ -177,7 +181,7 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
 
               {/* Dashed continuation tail extending right */}
               <path
-                d="M 926 177 C 962 195, 985 224, 1014 236"
+                d="M 944 185 C 972 199, 992 220, 1014 234"
                 fill="none"
                 stroke="#9EC7C0"
                 strokeWidth="2"
@@ -200,11 +204,12 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
               ))}
 
               {/* Static wave node anchor circles */}
-              <circle cx="166" cy="111" r="8.5" fill="#4A8282" />
-              <circle cx="398" cy="261" r="8.5" fill="#008083" />
-              <circle cx="643" cy="111" r="8.5" fill="#79B9B3" />
+              <circle cx="138" cy="111" r="8.5" fill="#4A8282" />
+              <circle cx="330" cy="261" r="8.5" fill="#008083" />
+              <circle cx="524" cy="111" r="8.5" fill="#79B9B3" />
+              <circle cx="716" cy="261" r="8.5" fill="#4A8282" />
 
-              {/* Node 4: + More connections */}
+              {/* Node 5: + More connections */}
               <g
                 role="button"
                 tabIndex={0}
@@ -219,52 +224,52 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
                 aria-label="Explore more industry connections"
               >
                 <circle
-                  cx="892"
-                  cy="168"
-                  r="45"
+                  cx="908"
+                  cy="175"
+                  r="42"
                   fill="#EAF4F0"
                   stroke="#DCEBE7"
                   strokeWidth="2"
-                  className="transition-transform duration-200 origin-[892px_168px] group-hover:scale-105"
+                  className="transition-transform duration-200 origin-[908px_175px] group-hover:scale-105"
                 />
                 <circle
-                  cx="892"
-                  cy="168"
-                  r="22"
+                  cx="908"
+                  cy="175"
+                  r="21"
                   fill="#F0F8F5"
                   stroke="#008083"
                   strokeWidth="2.2"
                 />
                 <line
-                  x1="892"
-                  y1="158"
-                  x2="892"
-                  y2="178"
+                  x1="908"
+                  y1="165"
+                  x2="908"
+                  y2="185"
                   stroke="#008083"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
                 <line
-                  x1="882"
-                  y1="168"
-                  x2="902"
-                  y2="168"
+                  x1="898"
+                  y1="175"
+                  x2="918"
+                  y2="175"
                   stroke="#008083"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
                 <text
-                  x="892"
-                  y="236"
+                  x="908"
+                  y="238"
                   textAnchor="middle"
                   fill="#008083"
-                  fontSize="22"
+                  fontSize="21"
                   fontWeight="500"
                 >
-                  <tspan x="892" dy="0">
+                  <tspan x="908" dy="0">
                     More
                   </tspan>
-                  <tspan x="892" dy="25">
+                  <tspan x="908" dy="24">
                     connections
                   </tspan>
                 </text>
@@ -300,7 +305,11 @@ export default function IndustryConnectionsSection({ onExploreMore }) {
                   className={`absolute cursor-pointer rounded-[14px] bg-white overflow-hidden h-[64px] sm:h-[78px] lg:h-[90px] p-1.5 sm:p-2 flex items-center transition-[width,border-color,box-shadow] duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008080] ${
                     isExpanded
                       ? `z-40 w-[290px] sm:w-[355px] lg:w-[430px] gap-2.5 sm:gap-3.5 border-2 border-[#008080] shadow-elevated ${
-                          company.id === 'medicine' ? 'max-sm:!left-auto max-sm:right-2' : ''
+                          company.id === 'transcom'
+                            ? 'max-xl:!left-auto max-xl:right-2'
+                            : company.id === 'medusind' || company.id === 'medicine'
+                            ? 'max-sm:!left-auto max-sm:right-2'
+                            : ''
                         }`
                       : 'z-20 w-[64px] sm:w-[78px] lg:w-[90px] gap-0 border border-[#D1EAE6] hover:border-[#008080]/70 shadow-subtle'
                   }`}

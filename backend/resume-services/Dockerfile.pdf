@@ -1,6 +1,6 @@
 FROM alpine:3.24
-RUN apk add --no-cache nodejs qpdf && adduser -D -u 1000 validator
+RUN apk add --no-cache nodejs qpdf poppler-utils python3 && adduser -D -u 1000 validator
 WORKDIR /validator
-COPY pdf-validator.mjs loopback-bridge.mjs ./
+COPY pdf-validator.mjs docx-validator.py skills.mjs loopback-bridge.mjs ./
 USER validator
 CMD ["node", "--max-old-space-size=96", "pdf-validator.mjs"]

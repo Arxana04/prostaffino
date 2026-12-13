@@ -21,6 +21,6 @@ export const faqData = [
   },
   {
     q: "Can I filter jobs by industry and location?",
-    a: "Yes. You can browse by category or use the interactive filters in the Featured Job Opportunities section to narrow listings by industry, city, or keyword."
+    a: "Yes. You can use the interactive filters in the Featured Job Opportunities section to narrow listings by industry, city, or keyword."
   }
 ];

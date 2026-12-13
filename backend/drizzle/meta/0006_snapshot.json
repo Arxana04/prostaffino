@@ -1,0 +1,3414 @@
+{
+  "id": "48c3e7b3-316d-4e5e-9ac5-0d8e7c0d6029",
+  "prevId": "f1aed645-ab4c-4456-b6f8-d7159d5e6853",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "recruitment.applications": {
+      "name": "applications",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requirement_id": {
+          "name": "requirement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_staff_id": {
+          "name": "assigned_staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "application_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "applications_requirement_status_idx": {
+          "name": "applications_requirement_status_idx",
+          "columns": [
+            {
+              "expression": "requirement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "applications_candidate_idx": {
+          "name": "applications_candidate_idx",
+          "columns": [
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "applications_candidate_id_candidates_id_fk": {
+          "name": "applications_candidate_id_candidates_id_fk",
+          "tableFrom": "applications",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "applications_requirement_id_hiring_requirements_id_fk": {
+          "name": "applications_requirement_id_hiring_requirements_id_fk",
+          "tableFrom": "applications",
+          "tableTo": "hiring_requirements",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "requirement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "applications_assigned_staff_id_staff_id_fk": {
+          "name": "applications_assigned_staff_id_staff_id_fk",
+          "tableFrom": "applications",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "assigned_staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "applications_candidate_requirement_key": {
+          "name": "applications_candidate_requirement_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id",
+            "requirement_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "applications_positive_version": {
+          "name": "applications_positive_version",
+          "value": "\"recruitment\".\"applications\".\"version\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.audit_logs": {
+      "name": "audit_logs",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "system_actor": {
+          "name": "system_actor",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_type": {
+          "name": "resource_type",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "audit_outcome",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "audit_logs_time_idx": {
+          "name": "audit_logs_time_idx",
+          "columns": [
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_logs_actor_idx": {
+          "name": "audit_logs_actor_idx",
+          "columns": [
+            {
+              "expression": "actor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_logs_resource_idx": {
+          "name": "audit_logs_resource_idx",
+          "columns": [
+            {
+              "expression": "resource_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "resource_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "audit_logs_actor_id_staff_id_fk": {
+          "name": "audit_logs_actor_id_staff_id_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "audit_logs_actor_kind": {
+          "name": "audit_logs_actor_kind",
+          "value": "num_nonnulls(\"recruitment\".\"audit_logs\".\"actor_id\", \"recruitment\".\"audit_logs\".\"system_actor\") = 1"
+        },
+        "audit_logs_metadata_object": {
+          "name": "audit_logs_metadata_object",
+          "value": "jsonb_typeof(\"recruitment\".\"audit_logs\".\"metadata\") = 'object'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.background_jobs": {
+      "name": "background_jobs",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "job_kind",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "object_id": {
+          "name": "object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payload_version": {
+          "name": "payload_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "dedupe_key": {
+          "name": "dedupe_key",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "job_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "run_after": {
+          "name": "run_after",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lease_expires_at": {
+          "name": "lease_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error_code": {
+          "name": "last_error_code",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "background_jobs_runnable_idx": {
+          "name": "background_jobs_runnable_idx",
+          "columns": [
+            {
+              "expression": "run_after",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"recruitment\".\"background_jobs\".\"state\" = 'pending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "background_jobs_stale_lease_idx": {
+          "name": "background_jobs_stale_lease_idx",
+          "columns": [
+            {
+              "expression": "lease_expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"recruitment\".\"background_jobs\".\"state\" = 'running'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "background_jobs_object_id_resume_objects_id_fk": {
+          "name": "background_jobs_object_id_resume_objects_id_fk",
+          "tableFrom": "background_jobs",
+          "tableTo": "resume_objects",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "object_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "background_jobs_kind_dedupe_key": {
+          "name": "background_jobs_kind_dedupe_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "kind",
+            "dedupe_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "background_jobs_payload": {
+          "name": "background_jobs_payload",
+          "value": "jsonb_typeof(\"recruitment\".\"background_jobs\".\"payload\") = 'object' AND \"recruitment\".\"background_jobs\".\"payload_version\" > 0 AND \"recruitment\".\"background_jobs\".\"attempts\" >= 0"
+        },
+        "background_jobs_lease_state": {
+          "name": "background_jobs_lease_state",
+          "value": "num_nonnulls(\"recruitment\".\"background_jobs\".\"lease_token\", \"recruitment\".\"background_jobs\".\"lease_expires_at\") = CASE WHEN \"recruitment\".\"background_jobs\".\"state\" = 'running' THEN 2 ELSE 0 END"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.candidate_assignments": {
+      "name": "candidate_assignments",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_by": {
+          "name": "granted_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "candidate_assignments_staff_idx": {
+          "name": "candidate_assignments_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "candidate_assignments_candidate_id_candidates_id_fk": {
+          "name": "candidate_assignments_candidate_id_candidates_id_fk",
+          "tableFrom": "candidate_assignments",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "candidate_assignments_staff_id_staff_id_fk": {
+          "name": "candidate_assignments_staff_id_staff_id_fk",
+          "tableFrom": "candidate_assignments",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "candidate_assignments_granted_by_staff_id_fk": {
+          "name": "candidate_assignments_granted_by_staff_id_fk",
+          "tableFrom": "candidate_assignments",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "granted_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "candidate_assignments_resource_staff_key": {
+          "name": "candidate_assignments_resource_staff_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id",
+            "staff_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "recruitment.candidate_notes": {
+      "name": "candidate_notes",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requirement_id": {
+          "name": "requirement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "varchar(2000)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "candidate_notes_candidate_created_idx": {
+          "name": "candidate_notes_candidate_created_idx",
+          "columns": [
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "candidate_notes_candidate_id_candidates_id_fk": {
+          "name": "candidate_notes_candidate_id_candidates_id_fk",
+          "tableFrom": "candidate_notes",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "candidate_notes_author_id_staff_id_fk": {
+          "name": "candidate_notes_author_id_staff_id_fk",
+          "tableFrom": "candidate_notes",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "candidate_notes_scoped_application": {
+          "name": "candidate_notes_scoped_application",
+          "tableFrom": "candidate_notes",
+          "tableTo": "applications",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id",
+            "requirement_id"
+          ],
+          "columnsTo": [
+            "candidate_id",
+            "requirement_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "candidate_notes_nonempty": {
+          "name": "candidate_notes_nonempty",
+          "value": "length(btrim(\"recruitment\".\"candidate_notes\".\"body\")) > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.candidates": {
+      "name": "candidates",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(254)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location": {
+          "name": "location",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "experience_years": {
+          "name": "experience_years",
+          "type": "numeric(3, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preferred_role": {
+          "name": "preferred_role",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qualifications": {
+          "name": "qualifications",
+          "type": "varchar(1000)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_job_slug": {
+          "name": "source_job_slug",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "candidate_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "retention_due_at": {
+          "name": "retention_due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hold_until": {
+          "name": "hold_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "candidates_email_idx": {
+          "name": "candidates_email_idx",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "candidates_phone_idx": {
+          "name": "candidates_phone_idx",
+          "columns": [
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "candidates_listing_idx": {
+          "name": "candidates_listing_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "candidates_state_listing_idx": {
+          "name": "candidates_state_listing_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "candidates_retention_idx": {
+          "name": "candidates_retention_idx",
+          "columns": [
+            {
+              "expression": "retention_due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "candidates_experience_range": {
+          "name": "candidates_experience_range",
+          "value": "\"recruitment\".\"candidates\".\"experience_years\" BETWEEN 0 AND 80 AND mod(\"recruitment\".\"candidates\".\"experience_years\" * 2, 1) = 0"
+        },
+        "candidates_phone_e164": {
+          "name": "candidates_phone_e164",
+          "value": "\"recruitment\".\"candidates\".\"phone\" ~ '^[+][1-9][0-9]{6,14}$'"
+        },
+        "candidates_source_job_slug_format": {
+          "name": "candidates_source_job_slug_format",
+          "value": "\"recruitment\".\"candidates\".\"source_job_slug\" IS NULL OR \"recruitment\".\"candidates\".\"source_job_slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.companies": {
+      "name": "companies",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified_domain": {
+          "name": "verified_domain",
+          "type": "varchar(253)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "contact_email": {
+          "name": "contact_email",
+          "type": "varchar(254)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_phone": {
+          "name": "contact_phone",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "recruitment.consent_records": {
+      "name": "consent_records",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_version_id": {
+          "name": "notice_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted": {
+          "name": "granted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_acknowledged": {
+          "name": "notice_acknowledged",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "consent_records_candidate_created_idx": {
+          "name": "consent_records_candidate_created_idx",
+          "columns": [
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "consent_records_candidate_id_candidates_id_fk": {
+          "name": "consent_records_candidate_id_candidates_id_fk",
+          "tableFrom": "consent_records",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "consent_records_notice_purpose": {
+          "name": "consent_records_notice_purpose",
+          "tableFrom": "consent_records",
+          "tableTo": "notice_versions",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "notice_version_id",
+            "purpose"
+          ],
+          "columnsTo": [
+            "id",
+            "purpose"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "recruitment.corporate_enquiries": {
+      "name": "corporate_enquiries",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "business_email": {
+          "name": "business_email",
+          "type": "varchar(254)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estimated_hiring_volume": {
+          "name": "estimated_hiring_volume",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requirement_details": {
+          "name": "requirement_details",
+          "type": "varchar(4000)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "enquiry_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "corporate_enquiries_state_created_idx": {
+          "name": "corporate_enquiries_state_created_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "corporate_enquiries_company_id_companies_id_fk": {
+          "name": "corporate_enquiries_company_id_companies_id_fk",
+          "tableFrom": "corporate_enquiries",
+          "tableTo": "companies",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "company_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "corporate_enquiries_hiring_volume": {
+          "name": "corporate_enquiries_hiring_volume",
+          "value": "\"recruitment\".\"corporate_enquiries\".\"estimated_hiring_volume\" BETWEEN 1 AND 10000"
+        },
+        "corporate_enquiries_phone_e164": {
+          "name": "corporate_enquiries_phone_e164",
+          "value": "\"recruitment\".\"corporate_enquiries\".\"phone\" ~ '^[+][1-9][0-9]{6,14}$'"
+        },
+        "corporate_enquiries_converted_company": {
+          "name": "corporate_enquiries_converted_company",
+          "value": "\"recruitment\".\"corporate_enquiries\".\"state\" <> 'converted' OR \"recruitment\".\"corporate_enquiries\".\"company_id\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.deletion_markers": {
+      "name": "deletion_markers",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purged_at": {
+          "name": "purged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retain_until": {
+          "name": "retain_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "deletion_markers_candidate_id_unique": {
+          "name": "deletion_markers_candidate_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "deletion_markers_expiry": {
+          "name": "deletion_markers_expiry",
+          "value": "\"recruitment\".\"deletion_markers\".\"retain_until\" > \"recruitment\".\"deletion_markers\".\"purged_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.hiring_requirements": {
+      "name": "hiring_requirements",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_enquiry_id": {
+          "name": "source_enquiry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conversion_fingerprint": {
+          "name": "conversion_fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "varchar(4000)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "headcount": {
+          "name": "headcount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_staff_id": {
+          "name": "owner_staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "requirement_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "hiring_requirements_company_idx": {
+          "name": "hiring_requirements_company_idx",
+          "columns": [
+            {
+              "expression": "company_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "hiring_requirements_state_idx": {
+          "name": "hiring_requirements_state_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "hiring_requirements_company_id_companies_id_fk": {
+          "name": "hiring_requirements_company_id_companies_id_fk",
+          "tableFrom": "hiring_requirements",
+          "tableTo": "companies",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "company_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hiring_requirements_source_enquiry_id_corporate_enquiries_id_fk": {
+          "name": "hiring_requirements_source_enquiry_id_corporate_enquiries_id_fk",
+          "tableFrom": "hiring_requirements",
+          "tableTo": "corporate_enquiries",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "source_enquiry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hiring_requirements_owner_staff_id_staff_id_fk": {
+          "name": "hiring_requirements_owner_staff_id_staff_id_fk",
+          "tableFrom": "hiring_requirements",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "owner_staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "hiring_requirements_source_enquiry_id_unique": {
+          "name": "hiring_requirements_source_enquiry_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "source_enquiry_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "hiring_requirements_headcount": {
+          "name": "hiring_requirements_headcount",
+          "value": "\"recruitment\".\"hiring_requirements\".\"headcount\" BETWEEN 1 AND 10000"
+        },
+        "hiring_requirements_conversion_pair": {
+          "name": "hiring_requirements_conversion_pair",
+          "value": "(\"recruitment\".\"hiring_requirements\".\"source_enquiry_id\" IS NULL) = (\"recruitment\".\"hiring_requirements\".\"conversion_fingerprint\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.notice_versions": {
+      "name": "notice_versions",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "version": {
+          "name": "version",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_text": {
+          "name": "notice_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notice_versions_version_locale_purpose_key": {
+          "name": "notice_versions_version_locale_purpose_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "version",
+            "locale",
+            "purpose"
+          ]
+        },
+        "notice_versions_id_purpose_key": {
+          "name": "notice_versions_id_purpose_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "purpose"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "notice_versions_text_length": {
+          "name": "notice_versions_text_length",
+          "value": "length(\"recruitment\".\"notice_versions\".\"notice_text\") BETWEEN 1 AND 12000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.privacy_requests": {
+      "name": "privacy_requests",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewer_id": {
+          "name": "reviewer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "privacy_kind",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "privacy_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'awaiting_verification'"
+        },
+        "delivery_route_ref": {
+          "name": "delivery_route_ref",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "due_at": {
+          "name": "due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resolution_code": {
+          "name": "resolution_code",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "privacy_requests_state_due_idx": {
+          "name": "privacy_requests_state_due_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "privacy_requests_candidate_idx": {
+          "name": "privacy_requests_candidate_idx",
+          "columns": [
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "privacy_cases_reviewer_idx": {
+          "name": "privacy_cases_reviewer_idx",
+          "columns": [
+            {
+              "expression": "reviewer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"recruitment\".\"privacy_requests\".\"verified_at\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "privacy_requests_candidate_id_candidates_id_fk": {
+          "name": "privacy_requests_candidate_id_candidates_id_fk",
+          "tableFrom": "privacy_requests",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "privacy_requests_reviewer_id_staff_id_fk": {
+          "name": "privacy_requests_reviewer_id_staff_id_fk",
+          "tableFrom": "privacy_requests",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "reviewer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "privacy_requests_verification_state": {
+          "name": "privacy_requests_verification_state",
+          "value": "\"recruitment\".\"privacy_requests\".\"state\" NOT IN ('verified', 'in_review', 'resolved') OR \"recruitment\".\"privacy_requests\".\"verified_at\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.privacy_verification_challenges": {
+      "name": "privacy_verification_challenges",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "privacy_request_id": {
+          "name": "privacy_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "privacy_challenge_expiry_idx": {
+          "name": "privacy_challenge_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "privacy_verification_challenges_privacy_request_id_privacy_requests_id_fk": {
+          "name": "privacy_verification_challenges_privacy_request_id_privacy_requests_id_fk",
+          "tableFrom": "privacy_verification_challenges",
+          "tableTo": "privacy_requests",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "privacy_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "privacy_verification_challenges_token_digest_unique": {
+          "name": "privacy_verification_challenges_token_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "privacy_challenge_attempts": {
+          "name": "privacy_challenge_attempts",
+          "value": "\"recruitment\".\"privacy_verification_challenges\".\"attempts\" >= 0"
+        },
+        "privacy_challenge_expiry": {
+          "name": "privacy_challenge_expiry",
+          "value": "\"recruitment\".\"privacy_verification_challenges\".\"expires_at\" > \"recruitment\".\"privacy_verification_challenges\".\"created_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.rate_limit_windows": {
+      "name": "rate_limit_windows",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "scope": {
+          "name": "scope",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_digest": {
+          "name": "key_digest",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_expires_at": {
+          "name": "window_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "rate_limit_windows_expiry_idx": {
+          "name": "rate_limit_windows_expiry_idx",
+          "columns": [
+            {
+              "expression": "window_expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rate_limit_windows_bucket_key": {
+          "name": "rate_limit_windows_bucket_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "scope",
+            "key_digest",
+            "window_expires_at"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "rate_limit_windows_positive_count": {
+          "name": "rate_limit_windows_positive_count",
+          "value": "\"recruitment\".\"rate_limit_windows\".\"count\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.requirement_assignments": {
+      "name": "requirement_assignments",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "requirement_id": {
+          "name": "requirement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_by": {
+          "name": "granted_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "requirement_assignments_staff_idx": {
+          "name": "requirement_assignments_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "requirement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "requirement_assignments_requirement_id_hiring_requirements_id_fk": {
+          "name": "requirement_assignments_requirement_id_hiring_requirements_id_fk",
+          "tableFrom": "requirement_assignments",
+          "tableTo": "hiring_requirements",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "requirement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "requirement_assignments_staff_id_staff_id_fk": {
+          "name": "requirement_assignments_staff_id_staff_id_fk",
+          "tableFrom": "requirement_assignments",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "requirement_assignments_granted_by_staff_id_fk": {
+          "name": "requirement_assignments_granted_by_staff_id_fk",
+          "tableFrom": "requirement_assignments",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "granted_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "requirement_assignments_resource_staff_key": {
+          "name": "requirement_assignments_resource_staff_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "requirement_id",
+            "staff_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "recruitment.resume_objects": {
+      "name": "resume_objects",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quarantine_key": {
+          "name": "quarantine_key",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_key": {
+          "name": "approved_key",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'application/pdf'"
+        },
+        "state": {
+          "name": "state",
+          "type": "resume_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "scan_version": {
+          "name": "scan_version",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verdict_at": {
+          "name": "verdict_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "resume_objects_approved_digest_idx": {
+          "name": "resume_objects_approved_digest_idx",
+          "columns": [
+            {
+              "expression": "candidate_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sha256",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"recruitment\".\"resume_objects\".\"state\" = 'approved'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "resume_objects_candidate_id_candidates_id_fk": {
+          "name": "resume_objects_candidate_id_candidates_id_fk",
+          "tableFrom": "resume_objects",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "resume_objects_quarantine_key_unique": {
+          "name": "resume_objects_quarantine_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "quarantine_key"
+          ]
+        },
+        "resume_objects_approved_key_unique": {
+          "name": "resume_objects_approved_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "approved_key"
+          ]
+        },
+        "resume_objects_candidate_id_key": {
+          "name": "resume_objects_candidate_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "resume_objects_pdf": {
+          "name": "resume_objects_pdf",
+          "value": "\"recruitment\".\"resume_objects\".\"media_type\" = 'application/pdf' AND \"recruitment\".\"resume_objects\".\"size_bytes\" BETWEEN 1 AND 5000000"
+        },
+        "resume_objects_sha256": {
+          "name": "resume_objects_sha256",
+          "value": "\"recruitment\".\"resume_objects\".\"sha256\" ~ '^[a-f0-9]{64}$'"
+        },
+        "resume_objects_pending_key": {
+          "name": "resume_objects_pending_key",
+          "value": "\"recruitment\".\"resume_objects\".\"state\" NOT IN ('pending', 'scanning') OR \"recruitment\".\"resume_objects\".\"quarantine_key\" IS NOT NULL"
+        },
+        "resume_objects_approval_verdict": {
+          "name": "resume_objects_approval_verdict",
+          "value": "\"recruitment\".\"resume_objects\".\"state\" <> 'approved' OR (\"recruitment\".\"resume_objects\".\"approved_key\" IS NOT NULL AND \"recruitment\".\"resume_objects\".\"verdict_at\" IS NOT NULL AND \"recruitment\".\"resume_objects\".\"scan_version\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.resumes": {
+      "name": "resumes",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "object_id": {
+          "name": "object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "resumes_object_idx": {
+          "name": "resumes_object_idx",
+          "columns": [
+            {
+              "expression": "object_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "resumes_candidate_id_candidates_id_fk": {
+          "name": "resumes_candidate_id_candidates_id_fk",
+          "tableFrom": "resumes",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "resumes_candidate_owns_object": {
+          "name": "resumes_candidate_owns_object",
+          "tableFrom": "resumes",
+          "tableTo": "resume_objects",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id",
+            "object_id"
+          ],
+          "columnsTo": [
+            "candidate_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "resumes_candidate_version_key": {
+          "name": "resumes_candidate_version_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id",
+            "version"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "resumes_positive_version": {
+          "name": "resumes_positive_version",
+          "value": "\"recruitment\".\"resumes\".\"version\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.retention_policy": {
+      "name": "retention_policy",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notice_version_id": {
+          "name": "notice_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "candidate_days": {
+          "name": "candidate_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "audit_days": {
+          "name": "audit_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_days": {
+          "name": "backup_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "effective_at": {
+          "name": "effective_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "retention_policy_effective_idx": {
+          "name": "retention_policy_effective_idx",
+          "columns": [
+            {
+              "expression": "effective_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "version",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "retention_policy_notice_version_id_notice_versions_id_fk": {
+          "name": "retention_policy_notice_version_id_notice_versions_id_fk",
+          "tableFrom": "retention_policy",
+          "tableTo": "notice_versions",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "notice_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "retention_policy_changed_by_staff_id_fk": {
+          "name": "retention_policy_changed_by_staff_id_fk",
+          "tableFrom": "retention_policy",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "retention_policy_version_unique": {
+          "name": "retention_policy_version_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "version"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "retention_policy_bounds": {
+          "name": "retention_policy_bounds",
+          "value": "\"recruitment\".\"retention_policy\".\"version\" > 0 AND \"recruitment\".\"retention_policy\".\"candidate_days\" BETWEEN 1 AND 3650 AND \"recruitment\".\"retention_policy\".\"audit_days\" BETWEEN 1 AND 3650 AND \"recruitment\".\"retention_policy\".\"backup_days\" BETWEEN 1 AND 3650"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.schema_metadata": {
+      "name": "schema_metadata",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "schema_metadata_singleton": {
+          "name": "schema_metadata_singleton",
+          "value": "\"recruitment\".\"schema_metadata\".\"id\" = 1"
+        },
+        "schema_metadata_version_positive": {
+          "name": "schema_metadata_version_positive",
+          "value": "\"recruitment\".\"schema_metadata\".\"version\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.staff": {
+      "name": "staff",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "provider_user_id": {
+          "name": "provider_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(254)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "login_identifier": {
+          "name": "login_identifier",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "staff_role",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "staff_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'invited'"
+        },
+        "invitation_ref": {
+          "name": "invitation_ref",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invited_by": {
+          "name": "invited_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_state_role_idx": {
+          "name": "staff_state_role_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_invited_by_staff_id_fk": {
+          "name": "staff_invited_by_staff_id_fk",
+          "tableFrom": "staff",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "invited_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "staff_provider_user_id_unique": {
+          "name": "staff_provider_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_user_id"
+          ]
+        },
+        "staff_email_unique": {
+          "name": "staff_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        },
+        "staff_login_identifier_unique": {
+          "name": "staff_login_identifier_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "login_identifier"
+          ]
+        },
+        "staff_invitation_ref_unique": {
+          "name": "staff_invitation_ref_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "invitation_ref"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "staff_active_has_identity": {
+          "name": "staff_active_has_identity",
+          "value": "\"recruitment\".\"staff\".\"state\" <> 'active' OR \"recruitment\".\"staff\".\"provider_user_id\" IS NOT NULL"
+        },
+        "staff_email_normalized": {
+          "name": "staff_email_normalized",
+          "value": "\"recruitment\".\"staff\".\"email\" IS NULL OR \"recruitment\".\"staff\".\"email\" = lower(\"recruitment\".\"staff\".\"email\")"
+        },
+        "staff_login_normalized": {
+          "name": "staff_login_normalized",
+          "value": "\"recruitment\".\"staff\".\"login_identifier\" IS NULL OR \"recruitment\".\"staff\".\"login_identifier\" ~ '^[a-z0-9][a-z0-9._-]{2,79}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.staff_sessions": {
+      "name": "staff_sessions",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "session_identifier": {
+          "name": "session_identifier",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stage": {
+          "name": "stage",
+          "type": "session_stage",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encrypted_provider_tokens": {
+          "name": "encrypted_provider_tokens",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "provider_session_id": {
+          "name": "provider_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "csrf_token_digest": {
+          "name": "csrf_token_digest",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recent_mfa_at": {
+          "name": "recent_mfa_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "idle_expires_at": {
+          "name": "idle_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "absolute_expires_at": {
+          "name": "absolute_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "staff_sessions_staff_idx": {
+          "name": "staff_sessions_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "staff_sessions_expiry_idx": {
+          "name": "staff_sessions_expiry_idx",
+          "columns": [
+            {
+              "expression": "idle_expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "staff_sessions_staff_id_staff_id_fk": {
+          "name": "staff_sessions_staff_id_staff_id_fk",
+          "tableFrom": "staff_sessions",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "staff_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "staff_sessions_session_identifier_unique": {
+          "name": "staff_sessions_session_identifier_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_identifier"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "staff_sessions_expiry_order": {
+          "name": "staff_sessions_expiry_order",
+          "value": "\"recruitment\".\"staff_sessions\".\"created_at\" <= \"recruitment\".\"staff_sessions\".\"idle_expires_at\" AND \"recruitment\".\"staff_sessions\".\"idle_expires_at\" <= \"recruitment\".\"staff_sessions\".\"absolute_expires_at\""
+        },
+        "staff_sessions_authorized_has_identity": {
+          "name": "staff_sessions_authorized_has_identity",
+          "value": "\"recruitment\".\"staff_sessions\".\"stage\" <> 'authorized' OR (\"recruitment\".\"staff_sessions\".\"staff_id\" IS NOT NULL AND \"recruitment\".\"staff_sessions\".\"recent_mfa_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.status_history": {
+      "name": "status_history",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "application_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "application_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "status_history_application_created_idx": {
+          "name": "status_history_application_created_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "status_history_application_id_applications_id_fk": {
+          "name": "status_history_application_id_applications_id_fk",
+          "tableFrom": "status_history",
+          "tableTo": "applications",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "status_history_actor_id_staff_id_fk": {
+          "name": "status_history_actor_id_staff_id_fk",
+          "tableFrom": "status_history",
+          "tableTo": "staff",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "status_history_changed": {
+          "name": "status_history_changed",
+          "value": "\"recruitment\".\"status_history\".\"from_status\" IS DISTINCT FROM \"recruitment\".\"status_history\".\"to_status\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.submission_requests": {
+      "name": "submission_requests",
+      "schema": "recruitment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "operation": {
+          "name": "operation",
+          "type": "submission_kind",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_digest": {
+          "name": "key_digest",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "submission_state",
+          "typeSchema": "recruitment",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lease_expires_at": {
+          "name": "lease_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "candidate_id": {
+          "name": "candidate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enquiry_id": {
+          "name": "enquiry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "privacy_request_id": {
+          "name": "privacy_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "temporary_object_key": {
+          "name": "temporary_object_key",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "submission_requests_expiry_idx": {
+          "name": "submission_requests_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "submission_requests_candidate_id_candidates_id_fk": {
+          "name": "submission_requests_candidate_id_candidates_id_fk",
+          "tableFrom": "submission_requests",
+          "tableTo": "candidates",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "candidate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "submission_requests_enquiry_id_corporate_enquiries_id_fk": {
+          "name": "submission_requests_enquiry_id_corporate_enquiries_id_fk",
+          "tableFrom": "submission_requests",
+          "tableTo": "corporate_enquiries",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "enquiry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "submission_requests_privacy_request_id_privacy_requests_id_fk": {
+          "name": "submission_requests_privacy_request_id_privacy_requests_id_fk",
+          "tableFrom": "submission_requests",
+          "tableTo": "privacy_requests",
+          "schemaTo": "recruitment",
+          "columnsFrom": [
+            "privacy_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "submission_requests_candidate_id_unique": {
+          "name": "submission_requests_candidate_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "candidate_id"
+          ]
+        },
+        "submission_requests_enquiry_id_unique": {
+          "name": "submission_requests_enquiry_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "enquiry_id"
+          ]
+        },
+        "submission_requests_privacy_request_id_unique": {
+          "name": "submission_requests_privacy_request_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "privacy_request_id"
+          ]
+        },
+        "submission_requests_operation_key": {
+          "name": "submission_requests_operation_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "operation",
+            "key_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "submission_requests_lease_state": {
+          "name": "submission_requests_lease_state",
+          "value": "num_nonnulls(\"recruitment\".\"submission_requests\".\"lease_token\", \"recruitment\".\"submission_requests\".\"lease_expires_at\") = CASE WHEN \"recruitment\".\"submission_requests\".\"state\" = 'reserved' THEN 2 ELSE 0 END"
+        },
+        "submission_requests_receipt_state": {
+          "name": "submission_requests_receipt_state",
+          "value": "\n    num_nonnulls(\"recruitment\".\"submission_requests\".\"candidate_id\", \"recruitment\".\"submission_requests\".\"enquiry_id\", \"recruitment\".\"submission_requests\".\"privacy_request_id\") <= CASE WHEN \"recruitment\".\"submission_requests\".\"state\" = 'accepted' THEN 1 ELSE 0 END\n    AND (\"recruitment\".\"submission_requests\".\"candidate_id\" IS NULL OR \"recruitment\".\"submission_requests\".\"operation\" = 'candidate')\n    AND (\"recruitment\".\"submission_requests\".\"enquiry_id\" IS NULL OR \"recruitment\".\"submission_requests\".\"operation\" = 'enquiry')\n    AND (\"recruitment\".\"submission_requests\".\"privacy_request_id\" IS NULL OR \"recruitment\".\"submission_requests\".\"operation\" = 'privacy')\n    AND (\"recruitment\".\"submission_requests\".\"state\" <> 'accepted' OR \"recruitment\".\"submission_requests\".\"operation\" = 'privacy' OR num_nonnulls(\"recruitment\".\"submission_requests\".\"candidate_id\", \"recruitment\".\"submission_requests\".\"enquiry_id\") = 1)\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "recruitment.website_daily_metrics": {
+      "name": "website_daily_metrics",
+      "schema": "recruitment",
+      "columns": {
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event": {
+          "name": "event",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "context": {
+          "name": "context",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "website_daily_metrics_pkey": {
+          "name": "website_daily_metrics_pkey",
+          "columns": [
+            "day",
+            "event",
+            "context"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "website_daily_metrics_total_check": {
+          "name": "website_daily_metrics_total_check",
+          "value": "\"recruitment\".\"website_daily_metrics\".\"total\" >= 0"
+        },
+        "website_daily_metrics_event_check": {
+          "name": "website_daily_metrics_event_check",
+          "value": "\"recruitment\".\"website_daily_metrics\".\"event\" IN ('page_view','cta_click','job_interaction','form_started','form_abandoned','upload_failure','submission_failure')"
+        },
+        "website_daily_metrics_context_check": {
+          "name": "website_daily_metrics_context_check",
+          "value": "\"recruitment\".\"website_daily_metrics\".\"context\" IN ('home','about','apply','employers','contact','privacy','application','enquiry','site','job')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "recruitment.application_state": {
+      "name": "application_state",
+      "schema": "recruitment",
+      "values": [
+        "new",
+        "screening",
+        "shortlisted",
+        "interview",
+        "offered",
+        "placed",
+        "closed"
+      ]
+    },
+    "recruitment.audit_outcome": {
+      "name": "audit_outcome",
+      "schema": "recruitment",
+      "values": [
+        "success",
+        "denied",
+        "failure"
+      ]
+    },
+    "recruitment.candidate_state": {
+      "name": "candidate_state",
+      "schema": "recruitment",
+      "values": [
+        "active",
+        "restricted",
+        "purging"
+      ]
+    },
+    "recruitment.enquiry_state": {
+      "name": "enquiry_state",
+      "schema": "recruitment",
+      "values": [
+        "new",
+        "reviewing",
+        "confirmed",
+        "closed",
+        "converted"
+      ]
+    },
+    "recruitment.job_kind": {
+      "name": "job_kind",
+      "schema": "recruitment",
+      "values": [
+        "resume_scan",
+        "storage_reconcile",
+        "orphan_cleanup",
+        "enquiry_notification",
+        "retention",
+        "privacy_verification",
+        "privacy_processing",
+        "operational_alert",
+        "staff_invitation",
+        "staff_revocation",
+        "candidate_purge"
+      ]
+    },
+    "recruitment.job_state": {
+      "name": "job_state",
+      "schema": "recruitment",
+      "values": [
+        "pending",
+        "running",
+        "succeeded",
+        "dead"
+      ]
+    },
+    "recruitment.privacy_kind": {
+      "name": "privacy_kind",
+      "schema": "recruitment",
+      "values": [
+        "access",
+        "correction",
+        "withdrawal",
+        "deletion"
+      ]
+    },
+    "recruitment.privacy_state": {
+      "name": "privacy_state",
+      "schema": "recruitment",
+      "values": [
+        "awaiting_verification",
+        "verified",
+        "in_review",
+        "resolved",
+        "denied"
+      ]
+    },
+    "recruitment.requirement_state": {
+      "name": "requirement_state",
+      "schema": "recruitment",
+      "values": [
+        "draft",
+        "open",
+        "paused",
+        "filled",
+        "closed"
+      ]
+    },
+    "recruitment.resume_state": {
+      "name": "resume_state",
+      "schema": "recruitment",
+      "values": [
+        "pending",
+        "scanning",
+        "approved",
+        "rejected",
+        "purging",
+        "deleted"
+      ]
+    },
+    "recruitment.session_stage": {
+      "name": "session_stage",
+      "schema": "recruitment",
+      "values": [
+        "pre_auth",
+        "mfa",
+        "recovery",
+        "invitation",
+        "authorized"
+      ]
+    },
+    "recruitment.staff_role": {
+      "name": "staff_role",
+      "schema": "recruitment",
+      "values": [
+        "owner",
+        "admin",
+        "recruiter"
+      ]
+    },
+    "recruitment.staff_state": {
+      "name": "staff_state",
+      "schema": "recruitment",
+      "values": [
+        "invited",
+        "active",
+        "inactive"
+      ]
+    },
+    "recruitment.submission_kind": {
+      "name": "submission_kind",
+      "schema": "recruitment",
+      "values": [
+        "candidate",
+        "enquiry",
+        "privacy"
+      ]
+    },
+    "recruitment.submission_state": {
+      "name": "submission_state",
+      "schema": "recruitment",
+      "values": [
+        "reserved",
+        "accepted",
+        "retryable"
+      ]
+    }
+  },
+  "schemas": {
+    "recruitment": "recruitment"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

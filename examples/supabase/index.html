@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Supabase todos example</title>
+  </head>
+  <body>
+    <main>
+      <h1>Supabase todos</h1>
+      <p id="status" role="status">Loading todos…</p>
+      <ul id="todos"></ul>
+    </main>
+    <script type="module">
+      const status = document.querySelector('#status');
+      const list = document.querySelector('#todos');
+
+      try {
+        const { supabase } = await import('/src/lib/supabaseClient.js');
+        const { data: todos, error } = await supabase.from('todos').select('id, name').order('id');
+        if (error) throw error;
+
+        status.textContent = todos.length ? '' : 'No todos are visible to this session.';
+        for (const todo of todos) {
+          const item = document.createElement('li');
+          item.textContent = todo.name;
+          list.appendChild(item);
+        }
+      } catch (error) {
+        status.textContent = error.code
+          ? `Could not load todos (${error.code}).`
+          : 'Could not load todos. Check the Supabase settings in .env.local and the network connection.';
+      }
+    </script>
+  </body>
+</html>

@@ -37,6 +37,21 @@
   }
 }
 
+@layer components {
+  .hero-heading {
+    @apply -ml-[2px] text-[42px] font-extrabold leading-[1.04] tracking-tight text-brand-ink sm:text-[54px] lg:-ml-[3px] lg:text-[64px] xl:text-[74px];
+  }
+
+  .hero-description {
+    @apply max-w-xl text-lg leading-relaxed text-brand-muted sm:text-xl lg:text-[21px];
+  }
+
+  .application-form-panel {
+    scrollbar-color: rgba(0, 77, 77, 0.45) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 /* =========================================================
    Hero Ambient Breathing Gradient Keyframes (slow continuous pulse)
    ========================================================= */

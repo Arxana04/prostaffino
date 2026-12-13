@@ -55,9 +55,13 @@ export function signatureVersion(reply: string, now = Date.now()) {
 }
 
 export async function scanResume(path: string) {
-  const version = signatureVersion(await command('VERSION'));
+  const version = await readScannerVersion();
   const result = await command('INSTREAM', path);
   if (result === 'stream: OK') return { verdict: 'clean', version } as const;
   if (/^stream: [^\r\n]{1,512} FOUND$/.test(result)) return { verdict: 'rejected', version } as const;
   throw new Error('Scanner did not return a definitive verdict');
+}
+
+export async function readScannerVersion() {
+  return signatureVersion(await command('VERSION'));
 }

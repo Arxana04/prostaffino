@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
+import { explicitSkills } from './skills.mjs';
 
 const maxBytes = 5_000_000;
-const runQpdf = promisify(execFile);
+const run = promisify(execFile);
 const limits = { timeout: 4500, maxBuffer: 3_000_000, killSignal: 'SIGKILL' };
 const blocked = new Set([
   '/AA', '/OpenAction', '/JS', '/JavaScript', '/Launch', '/EmbeddedFile', '/EmbeddedFiles',
@@ -51,7 +52,9 @@ async function plausiblePdf(path, length) {
 let active = 0;
 const server = createServer({ requestTimeout: 9000, headersTimeout: 5000 }, async (request, response) => {
   if (request.method === 'GET' && request.url === '/health') return response.writeHead(204).end();
-  if (request.method !== 'POST' || request.url !== '/validate') return response.writeHead(404).end();
+  const extract = request.url === '/extract-skills';
+  const docx = request.url === '/validate-docx';
+  if (request.method !== 'POST' || (!extract && !docx && request.url !== '/validate')) return response.writeHead(404).end();
   const length = Number(request.headers['content-length']);
   if (!Number.isInteger(length) || length < 1 || length > maxBytes) return response.writeHead(413).end();
   if (active >= 2) return response.writeHead(503).end();
@@ -59,7 +62,7 @@ const server = createServer({ requestTimeout: 9000, headersTimeout: 5000 }, asyn
   let directory;
   try {
     directory = await mkdtemp('/tmp/resume-');
-    const path = join(directory, 'resume.pdf');
+    const path = join(directory, docx ? 'resume.docx' : 'resume.pdf');
     let bytes = 0;
     await pipeline(request, new Transform({
       transform(chunk, _encoding, callback) {
@@ -67,15 +70,27 @@ const server = createServer({ requestTimeout: 9000, headersTimeout: 5000 }, asyn
         callback(bytes > maxBytes ? new Error('size limit') : null, chunk);
       },
     }), createWriteStream(path, { flags: 'wx', mode: 0o600 }));
-    if (bytes !== length || !(await plausiblePdf(path, bytes))) return response.writeHead(422).end();
+    if (bytes !== length || (!docx && !(await plausiblePdf(path, bytes)))) return response.writeHead(422).end();
     try {
-      await runQpdf('qpdf', ['--check', path], limits);
-      const { stdout } = await runQpdf('qpdf', [
+      if (docx) {
+        await run('python3', ['-I', '/validator/docx-validator.py', path], limits);
+        return response.writeHead(204).end();
+      }
+      await run('qpdf', ['--check', path], limits);
+      const { stdout } = await run('qpdf', [
         '--json=2', '--json-key=encrypt', '--json-key=pages', '--json-key=qpdf', '--json-stream-data=none', path,
       ], limits);
       if (!validateObjects(JSON.parse(stdout))) return response.writeHead(422).end();
+      if (extract) {
+        const { stdout: text } = await run('pdftotext', ['-f', '1', '-l', '10', '-enc', 'UTF-8', '-nopgbrk', path, '-'], {
+          ...limits, timeout: 3000, maxBuffer: 256_000,
+        });
+        const skills = explicitSkills(text);
+        return response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+          .end(JSON.stringify({ state: skills.length ? 'indexed' : 'needs_review', skills, parserVersion: 'explicit-skills-v1' }));
+      }
     } catch (error) {
-      if (error.code === 'ENOENT' || error.code === 'EAGAIN') return response.writeHead(503).end();
+      if (docx ? error.code !== 2 : error.code === 'ENOENT' || error.code === 'EAGAIN') return response.writeHead(503).end();
       return response.writeHead(422).end();
     }
     return response.writeHead(204).end();

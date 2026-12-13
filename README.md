@@ -40,6 +40,8 @@ npm run dev
 
 The [Phase 1 backend guide](backend/README.md) covers the loopback API, PostgreSQL setup, migrations, and tests.
 
+[Supabase staging setup](docs/SUPABASE_STAGING.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md) cover hosted rehearsal and outstanding launch work.
+
 ## Production Build
 
 ```bash

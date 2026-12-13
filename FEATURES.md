@@ -42,26 +42,24 @@ Strict teal-and-mint visual identity with zero unrelated accent colours:
     - *Upper-Right Card:* White `#FFFFFF` surface with `"Profile verified"` checkmark indicator.
     - *Lower-Left Notification Card:* Deep teal `#004D4D` surface with white `"Interview scheduled"` status text.
 - **Industries Panel Below Hero (`src/components/IndustryConnectionsSection.jsx`)**:
-  - Wide `#F0F8F5` **Our Industry Connections** showcase featuring a clean wave curve continuously traced at 60fps (`requestAnimationFrame` + `getPointAtLength`) by 12 equally-spaced palette dots (`#4A8282`, `#008083`, `#79B9B3`, `#B5DCD6`) linking IKS Health, Data Marshall, Medicine, and interactive **+ More connections**.
+  - Wide `#F0F8F5` **Our Industry Connections** showcase featuring a clean wave curve continuously traced at 60fps (`requestAnimationFrame` + `getPointAtLength`) by 16 equally-spaced palette dots (`#4A8282`, `#008083`, `#79B9B3`, `#B5DCD6`) linking IKS Health, Data Marshall, Medusind, Transcom, and interactive **+ More connections**.
   - Interactive company logo cards stretch smoothly horizontally only (`64–90px` fixed height, expanding in width up to `430px` on hover/focus/tap), keeping the company logo clearly visible on the left while revealing the company name, sector badge, and description on the right.
 
 ---
 
 ## 4. Homepage Sections (`#FFFFFF` / `#F5FBFA` Alternating Rhythm)
-1. **Browse Jobs by Category (`src/components/CategoriesSection.jsx`)**:
-   - 8 structured role categories (*Sales & Business Development, Retail & Store Operations, Logistics & Delivery, Customer Support, Back Office & Administration, Technology & Engineering, Finance & Accounting, Skilled Trades & Field Tech*). Clicking any card scrolls smoothly to Featured Job Opportunities filtered by that industry.
-2. **Featured Job Opportunities (`src/components/FeaturedJobsSection.jsx`)**:
+1. **Featured Job Opportunities (`src/components/FeaturedJobsSection.jsx`)**:
    - Stable, responsive job discovery grid with live text search (by title, city, or skill) and industry filter tabs (`All`, `Sales`, `Retail`, `Logistics`, `Customer Support`, `Back Office`, `Technology`).
    - Each job card displays industry tag, work type, location, experience, compensation range, skills, and **`Apply Now`** button.
-3. **How It Works (`src/components/HowItWorksSection.jsx`)**:
+2. **How It Works (`src/components/HowItWorksSection.jsx`)**:
    - Clean 3-step explanation: *Create your profile or post a role*, *Connect directly with verified matches*, and *Schedule interviews and hire with confidence*.
-4. **Separate Sections for Job Seekers & Employers (`src/components/AudienceSections.jsx`)**:
+3. **Separate Sections for Job Seekers & Employers (`src/components/AudienceSections.jsx`)**:
    - Dedicated **For Job Seekers** block with **`Find a Job`** CTA and **For Employers** block with **`Start Hiring`** CTA.
-5. **Platform Benefits (`src/components/PlatformBenefits.jsx`)**:
+4. **Platform Benefits (`src/components/PlatformBenefits.jsx`)**:
    - 4-column overview covering *Verified Identities*, *Local City Discovery*, *Direct Scheduling*, and *Clear Expectations*.
-6. **Frequently Asked Questions (`src/components/FAQ.jsx`)**:
+5. **Frequently Asked Questions (`src/components/FAQ.jsx`)**:
    - Single-open accessible accordion answering 6 key candidate and employer questions.
-7. **Final Call-to-Action & Footer (`src/components/FinalCTA.jsx`, `src/components/Footer.jsx`)**:
+6. **Final Call-to-Action & Footer (`src/components/FinalCTA.jsx`, `src/components/Footer.jsx`)**:
    - High-contrast Deep Teal CTA banner with **`Find a Job`** and **`Start Hiring`** buttons, followed by a clean 4-column footer.
 
 ---

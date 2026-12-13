@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Footer({ onOpenLogin, onOpenStartHiring }) {
+export default function Footer({ onOpenStartHiring }) {
   return (
     <footer className="bg-[#F5FBFA] border-t border-[#D1EAE6] pt-14 pb-10 text-[#486865]">
       <div className="max-w-screen-2xl mx-auto px-5 sm:px-8 lg:px-12">
@@ -8,7 +8,7 @@ export default function Footer({ onOpenLogin, onOpenStartHiring }) {
           
           {/* Brand Column */}
           <div className="space-y-4">
-            <a href="#" className="inline-flex items-center" aria-label="ProStaffino Home">
+            <a href="/" className="inline-flex items-center" aria-label="ProStaffino Home">
               <img
                 src="/images/prostaffino-logo.png"
                 alt="ProStaffino"
@@ -27,22 +27,19 @@ export default function Footer({ onOpenLogin, onOpenStartHiring }) {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <a href="#featured-jobs" className="hover:text-[#008080] transition-colors">
+                <a href="/#featured-jobs" className="hover:text-[#008080] transition-colors">
                   Find Jobs
                 </a>
               </li>
-              <li>
-                <a href="#categories" className="hover:text-[#008080] transition-colors">
-                  Browse Categories
-                </a>
-              </li>
+              <li><a href="/apply" className="hover:text-[#008080] transition-colors">Apply for Work</a></li>
               <li>
                 <button type="button" onClick={onOpenStartHiring} className="hover:text-[#008080] transition-colors">
                   Start Hiring
                 </button>
               </li>
+              <li><a href="/employers" className="hover:text-[#008080] transition-colors">For Employers</a></li>
               <li>
-                <a href="#how-it-works" className="hover:text-[#008080] transition-colors">
+                <a href="/#how-it-works" className="hover:text-[#008080] transition-colors">
                   How It Works
                 </a>
               </li>
@@ -56,19 +53,17 @@ export default function Footer({ onOpenLogin, onOpenStartHiring }) {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <a href="#about-us" className="hover:text-[#008080] transition-colors">
+                <a href="/about" className="hover:text-[#008080] transition-colors">
                   About Us
                 </a>
               </li>
               <li>
-                <a href="#faqs" className="hover:text-[#008080] transition-colors">
+                <a href="/#faqs" className="hover:text-[#008080] transition-colors">
                   FAQs
                 </a>
               </li>
               <li>
-                <button type="button" onClick={onOpenLogin} className="hover:text-[#008080] transition-colors">
-                  Log In
-                </button>
+                <a href="/admin/login" className="hover:text-[#008080] transition-colors">Staff Login</a>
               </li>
             </ul>
           </div>
@@ -79,6 +74,7 @@ export default function Footer({ onOpenLogin, onOpenStartHiring }) {
               Contact
             </h4>
             <ul className="space-y-2.5 text-sm">
+              <li><a href="/contact" className="hover:text-[#008080] transition-colors">Contact Us</a></li>
               <li>
                 <a href="mailto:talent@prostaffino.com" className="hover:text-[#008080] transition-colors">
                   talent@prostaffino.com
@@ -97,8 +93,8 @@ export default function Footer({ onOpenLogin, onOpenStartHiring }) {
             © {new Date().getFullYear()} ProStaffino. All rights reserved.
           </div>
           <div className="flex items-center space-x-6">
-            <a href="#faqs" className="hover:text-[#008080] transition-colors">Privacy Policy</a>
-            <a href="#faqs" className="hover:text-[#008080] transition-colors">Terms of Service</a>
+            <a href="/privacy" className="hover:text-[#008080] transition-colors">Privacy requests</a>
+            <a href="/#faqs" className="hover:text-[#008080] transition-colors">Terms of Service</a>
           </div>
         </div>
       </div>

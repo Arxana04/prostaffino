@@ -42,9 +42,10 @@ describe.skipIf(!process.env.DATABASE_URL_MIGRATOR)('local PostgreSQL migrations
   it('applies all migrations and keeps the journal and recruitment schema private', async () => {
     await asRole('migrator', async (client) => {
       const count = await client.query(`SELECT count(*)::int AS total FROM prostaffino_migrations.__drizzle_migrations`);
-      const tables = await client.query(`SELECT count(*)::int AS total FROM information_schema.tables WHERE table_schema = 'recruitment'`);
-      expect(count.rows[0]).toEqual({ total: 5 });
-      expect(tables.rows[0]).toEqual({ total: 24 });
+      const tables = await client.query(`SELECT count(*)::int AS total FROM information_schema.tables
+        WHERE table_schema = 'recruitment' AND table_type = 'BASE TABLE'`);
+      expect(count.rows[0]).toEqual({ total: 11 });
+      expect(tables.rows[0]).toEqual({ total: 27 });
       const publicAccess = await client.query(`
         SELECT rolname, has_schema_privilege(rolname, 'recruitment', 'USAGE') AS access,
           has_table_privilege(rolname, 'recruitment.candidates', 'SELECT') AS candidates,
@@ -70,7 +71,7 @@ describe.skipIf(!process.env.DATABASE_URL_MIGRATOR)('local PostgreSQL migrations
   it('limits health access to the schema readiness marker', async () => {
     await asRole('health', async (client) => {
       const { rows } = await client.query('SELECT id, version FROM recruitment.schema_metadata');
-      expect(rows).toEqual([{ id: 1, version: 1 }]);
+      expect(rows).toEqual([{ id: 1, version: 5 }]);
       await expect(client.query('SELECT email FROM recruitment.candidates')).rejects.toMatchObject({ code: '42501' });
       await expect(client.query('SELECT id FROM prostaffino_migrations.__drizzle_migrations')).rejects.toMatchObject({ code: '42501' });
       await expect(client.query('CREATE TABLE recruitment.disallowed (id integer)')).rejects.toMatchObject({ code: '42501' });
@@ -123,6 +124,40 @@ describe.skipIf(!process.env.DATABASE_URL_MIGRATOR)('local PostgreSQL migrations
       } finally {
         await client.query('ROLLBACK');
       }
+    });
+  });
+
+  it('erases expired staff session credentials without handing the worker access to session rows', async () => {
+    const expired = 'e' + randomUUID().replaceAll('-', '').padStart(63, '0');
+    const active = 'a' + randomUUID().replaceAll('-', '').padStart(63, '0');
+    const old = 'f' + randomUUID().replaceAll('-', '').padStart(63, '0');
+    await asRole('migrator', async client => {
+      try {
+        await client.query(`INSERT INTO recruitment.staff_sessions
+          (session_identifier, stage, encrypted_provider_tokens, csrf_token_digest,
+            created_at, idle_expires_at, absolute_expires_at)
+          SELECT identifier, 'pre_auth', 'synthetic encrypted text', repeat('a',64),
+            now() - interval '9 days', now() + lifetime, now() + lifetime
+          FROM (VALUES ($1::text, interval '-5 minutes'), ($2::text, interval '5 minutes'),
+            ($3::text, interval '-8 days')) AS fixtures(identifier, lifetime)`, [expired, active, old]);
+        await asRole('worker', async worker => {
+          await expect(worker.query('SELECT id FROM recruitment.staff_sessions')).rejects.toMatchObject({ code: '42501' });
+          await worker.query('SELECT recruitment.trim_local_staff_sessions()');
+        });
+        const rows = await client.query(`SELECT session_identifier AS id, encrypted_provider_tokens IS NULL AS cleared,
+          revoked_at IS NOT NULL AS revoked FROM recruitment.staff_sessions
+          WHERE session_identifier = ANY($1::text[])`, [[expired, active, old]]);
+        expect(rows.rows).toHaveLength(2);
+        expect(rows.rows).toEqual(expect.arrayContaining([
+          { id: expired, cleared: true, revoked: true },
+          { id: active, cleared: false, revoked: false },
+        ]));
+      } finally {
+        await client.query('DELETE FROM recruitment.staff_sessions WHERE session_identifier = ANY($1::text[])', [[expired, active, old]]);
+      }
+    });
+    await asRole('admin', async client => {
+      await expect(client.query('SELECT recruitment.trim_local_staff_sessions()')).rejects.toMatchObject({ code: '42501' });
     });
   });
 

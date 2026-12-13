@@ -1,14 +1,15 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { digest } from './session-store.js';
+import { visibleCandidate } from '../recruitment/scope.js';
 
 export const roles = ['owner', 'admin', 'recruiter'] as const;
 export type Role = typeof roles[number];
 
 const recruiterPermissions = ['overview:read', 'candidate:read', 'application:update', 'requirement:read'] as const;
-const adminPermissions = [...recruiterPermissions, 'requirement:manage', 'enquiry:read', 'prototype:manage'] as const;
+const adminPermissions = [...recruiterPermissions, 'requirement:manage', 'enquiry:read', 'privacy:review', 'report:read'] as const;
 export const permissions = {
-  owner: [...adminPermissions, 'staff:manage', 'audit:read', 'policy:manage', 'candidate:export'],
+  owner: [...adminPermissions, 'staff:manage', 'audit:read', 'policy:manage', 'candidate:export', 'candidate:purge', 'enquiry:export'],
   admin: adminPermissions,
   recruiter: recruiterPermissions,
 } as const;
@@ -77,13 +78,7 @@ export function createAccess(auth: pg.Pool, admin: pg.Pool, rateKey: string) {
       SELECT
         (SELECT count(*)::int
          FROM recruitment.candidates c
-         WHERE c.state = 'active' AND ($2 OR EXISTS (
-           SELECT 1 FROM recruitment.candidate_assignments ca WHERE ca.staff_id = $1 AND ca.candidate_id = c.id
-         ) OR EXISTS (
-           SELECT 1 FROM recruitment.applications a
-           JOIN recruitment.requirement_assignments ra ON ra.requirement_id = a.requirement_id
-           WHERE a.candidate_id = c.id AND ra.staff_id = $1
-         ))) AS candidate_count,
+         WHERE ${visibleCandidate}) AS candidate_count,
         (SELECT count(*)::int FROM recruitment.hiring_requirements r
          WHERE r.state = 'open' AND ($2 OR EXISTS (
            SELECT 1 FROM recruitment.requirement_assignments ra WHERE ra.staff_id = $1 AND ra.requirement_id = r.id

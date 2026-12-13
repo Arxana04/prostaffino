@@ -21,7 +21,7 @@ export const DEFAULT_PARTNERS = [
       'Partnering across clinical support, care coordination, and healthcare operations roles helping medical teams deliver stronger patient outcomes.',
     logoType: 'image',
     logoSrc: '/images/logos/iks-health.png',
-    anchorStyle: { left: '12.01%', bottom: '75.70%' }
+    anchorStyle: { left: '9.09%', bottom: '75.70%' }
   },
   {
     id: 'data-marshall',
@@ -31,16 +31,27 @@ export const DEFAULT_PARTNERS = [
       'Connecting skilled back-office, data analytics, and revenue-cycle specialists with technology-driven healthcare and enterprise operations.',
     logoType: 'image',
     logoSrc: '/images/logos/data-marshall.png',
-    anchorStyle: { left: '34.67%', top: '70.38%' }
+    anchorStyle: { left: '27.84%', top: '70.38%' }
   },
   {
-    id: 'medicine',
-    name: 'Medicine',
-    sector: 'Healthcare & Pharmacy',
+    id: 'medusind',
+    name: 'Medusind',
+    sector: 'Healthcare & RCM',
     description:
-      'Supporting clinics, diagnostic labs, and pharmacies with dependable medical assistants, ward coordinators, and patient care staff.',
-    logoType: 'medicine',
-    anchorStyle: { left: '58.59%', bottom: '75.70%' }
+      'Partnering across US healthcare revenue cycle management, medical billing, coding, and patient support operations.',
+    logoType: 'image',
+    logoSrc: '/images/logos/medusind.png',
+    anchorStyle: { left: '46.78%', bottom: '75.70%' }
+  },
+  {
+    id: 'transcom',
+    name: 'Transcom',
+    sector: 'Customer Experience & BPO',
+    description:
+      'Delivering multilingual customer experience, technical support, and omnichannel service specialists for global brands.',
+    logoType: 'image',
+    logoSrc: '/images/logos/transcom.png',
+    anchorStyle: { left: '65.53%', top: '70.38%' }
   }
 ];
 
@@ -69,6 +80,20 @@ export function loadStore() {
     }
     const parsed = JSON.parse(raw);
     const initial = createInitialState();
+    const defaultById = new Map(DEFAULT_PARTNERS.map((item) => [item.id, item]));
+    let partners = Array.isArray(parsed.partners)
+      ? parsed.partners.map((p) => {
+          if (!p) return p;
+          if (p.id === 'medicine' || p.logoType === 'medicine' || p.name === 'Medicine') {
+            return defaultById.get('medusind');
+          }
+          const matched = defaultById.get(p.id);
+          return matched ? { ...p, anchorStyle: matched.anchorStyle } : p;
+        })
+      : initial.partners;
+    if (!partners.some((p) => p?.id === 'transcom')) {
+      partners = [...partners, defaultById.get('transcom')];
+    }
     return {
       positions: Array.isArray(parsed.positions) ? parsed.positions : initial.positions,
       candidates: Array.isArray(parsed.candidates) ? parsed.candidates : initial.candidates,
@@ -80,7 +105,7 @@ export function loadStore() {
       analyticsBreakdowns: parsed.analyticsBreakdowns || initial.analyticsBreakdowns,
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : initial.auditLogs,
       retention: parsed.retention ? { ...initial.retention, ...parsed.retention } : initial.retention,
-      partners: Array.isArray(parsed.partners) ? parsed.partners : initial.partners
+      partners
     };
   } catch {
     return createInitialState();

@@ -71,18 +71,25 @@ export function sanitizeAnalyticsPayload(eventName, rawProps = {}) {
   };
 }
 
-export function trackAnalyticsEvent(eventName, props = {}) {
-  try {
-    const sanitized = sanitizeAnalyticsPayload(eventName, props);
-    if (typeof localStorage === 'undefined') return sanitized;
-    const raw = localStorage.getItem(ANALYTICS_STORAGE_KEY);
-    const list = raw ? JSON.parse(raw) : [];
-    const next = [sanitized, ...(Array.isArray(list) ? list : [])].slice(0, 500);
-    localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(next));
-    return sanitized;
-  } catch {
-    return null;
-  }
+const metricPages = new Set(['home', 'about', 'apply', 'employers', 'contact', 'privacy']);
+const metricForms = new Set(['application', 'enquiry', 'privacy']);
+const formEvents = new Set(['form_started', 'form_abandoned', 'upload_failure', 'submission_failure']);
+
+export function trackAnalyticsEvent(event, { page, formType } = {}) {
+  let context;
+  if (event === 'page_view' && metricPages.has(page)) context = page;
+  if (event === 'cta_click') context = 'site';
+  if (event === 'job_interaction') context = 'job';
+  if (formEvents.has(event) && metricForms.has(formType)) context = formType;
+  if (!context || typeof window === 'undefined') return;
+
+  void fetch('/api/v1/public/website-metrics', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event, context }),
+    credentials: 'omit',
+    keepalive: true,
+  }).catch(() => {});
 }
 
 export function getRecordedAnonymousEvents() {

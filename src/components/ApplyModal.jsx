@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, MapPin, Briefcase } from 'lucide-react';
+import useDialogFocus from './useDialogFocus';
 import CandidateApplicationForm from './CandidateApplicationForm';
 import { trackAnalyticsEvent } from '../services/analyticsClient';
 
@@ -16,19 +17,14 @@ export default function ApplyModal({ isOpen, onClose, job }) {
     }
   }, [isOpen, job]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = event => { if (event.key === 'Escape' && !busy) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, busy, onClose]);
+  const dialog = useDialogFocus(isOpen && Boolean(job), onClose, busy);
 
   if (!isOpen || !job) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102E2C]/45 backdrop-blur-sm">
       <button type="button" aria-label="Close application" className="absolute inset-0" onClick={onClose} disabled={busy} tabIndex={-1} />
-      <section role="dialog" aria-modal="true" aria-labelledby="apply-modal-title"
+      <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="apply-modal-title"
         className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-auto rounded-2xl border border-[#D1EAE6] bg-white shadow-elevated">
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#D1EAE6] bg-[#E0F7F4] px-6 py-5">
           <div>

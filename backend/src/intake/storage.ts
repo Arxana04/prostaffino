@@ -1,15 +1,42 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { chmod, copyFile, link, lstat, mkdir, open, opendir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Readable } from 'node:stream';
+import { maxResumeBytes } from './config.js';
+import { spool } from './files.js';
 
 export const quarantine = 'resume-quarantine';
 export const approved = 'resume-approved';
 export type Bucket = typeof quarantine | typeof approved;
-export const objectPattern = /^[a-f0-9-]{36}\.pdf$/;
+export const objectPattern = /^[a-f0-9-]{36}\.(?:pdf|docx)$/;
 const temporaryPattern = /^\.write-[a-f0-9-]{36}$/;
 const defaultRoot = fileURLToPath(new URL('../../.local/resumes/', import.meta.url));
+
+export function verifiedRemoteDownload(get: (key: string) => Promise<Readable>): ApprovedOpener {
+  return async (key, size, digest) => {
+    if (!Number.isInteger(size) || size < 1 || size > maxResumeBytes) throw new Error('Invalid approved résumé size.');
+    const source = await spool(await get(key));
+    try {
+      if (source.bytes !== size || source.digest !== digest) throw new Error('Approved résumé digest or size mismatch.');
+      const file = await open(source.path, 'r');
+      return {
+        createReadStream(options) {
+          const stream = file.createReadStream(options);
+          stream.once('close', () => { void source.cleanup().catch(() => {}); });
+          return stream;
+        },
+        async close() {
+          try { await file.close(); } finally { await source.cleanup(); }
+        },
+      };
+    } catch (error) {
+      await source.cleanup();
+      throw error;
+    }
+  };
+}
 
 async function privateDirectory(path: string) {
   await mkdir(path, { recursive: true, mode: 0o700 });
@@ -117,4 +144,44 @@ export function createResumeStorage(root = defaultRoot) {
   return localStorage(root);
 }
 
-export type ResumeStorage = ReturnType<typeof createResumeStorage>;
+export interface ResumeStorage {
+  put(bucket: Bucket, key: string, path: string, size: number): Promise<'stored' | 'exists'>;
+  get(bucket: Bucket, key: string): Promise<Readable>;
+  remove(bucket: Bucket, key: string): Promise<void>;
+  list(bucket: Bucket): AsyncIterable<{ key: string; modifiedAt: Date }>;
+  cleanStaging(cutoff: Date): Promise<void>;
+}
+export type IntakeWriter = ReturnType<typeof createIntakeStorage>;
+export type ApprovedOpener = (key: string, size: number, digest: string) => Promise<{
+  createReadStream: (options: { start: number; end: number }) => Readable;
+  close: () => Promise<void>;
+}>;
+
+// The staff API can only open an existing, verified object from the approved directory.
+export async function openApprovedResume(key: string, expectedSize: number, digest: string, root = defaultRoot) {
+  if (!objectPattern.test(key) || expectedSize < 1 || expectedSize > maxResumeBytes) {
+    throw new Error('Invalid approved résumé metadata');
+  }
+  const folder = join(root, approved);
+  if (!(await lstat(root)).isDirectory() || !(await lstat(folder)).isDirectory()) {
+    throw new Error('Invalid approved résumé directory');
+  }
+  const file = await open(join(folder, key), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await file.stat();
+    if (!info.isFile() || info.size !== expectedSize) throw new Error('Invalid approved résumé file');
+    const hash = createHash('sha256');
+    const chunk = Buffer.allocUnsafe(64 * 1024);
+    for (let offset = 0; offset < expectedSize;) {
+      const { bytesRead } = await file.read(chunk, 0, Math.min(chunk.length, expectedSize - offset), offset);
+      if (!bytesRead) throw new Error('Incomplete approved résumé file');
+      hash.update(chunk.subarray(0, bytesRead));
+      offset += bytesRead;
+    }
+    if (hash.digest('hex') !== digest) throw new Error('Approved résumé digest mismatch');
+    return file;
+  } catch (error) {
+    await file.close();
+    throw error;
+  }
+}

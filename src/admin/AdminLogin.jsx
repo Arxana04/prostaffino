@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
+import { demoEnabled } from '../services/demoStaffApi.js';
 import { staffApi } from '../services/staffApi';
 
 const inputStyle = 'w-full px-3.5 py-2.5 bg-[#F5FBFA] border border-[#D1EAE6] rounded-lg text-sm focus:outline-none focus:border-[#008080]';
@@ -18,6 +19,7 @@ export default function AdminLogin({ onLoginSuccess }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoRole, setDemoRole] = useState('owner');
 
   useEffect(() => {
     if (entry.proof) window.history.replaceState({}, '', '/admin/login');
@@ -137,6 +139,50 @@ export default function AdminLogin({ onLoginSuccess }) {
             onClick={() => switchStage(stage === 'login' ? 'request' : 'login')}>
             {stage === 'login' ? 'Forgot password?' : 'Back to sign in'}
           </button>
+
+          {stage === 'login' && demoEnabled && (
+            <div className="pt-4 border-t border-[#D1EAE6] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#486865]">
+                  Temporary Preview Access
+                </span>
+                <select
+                  aria-label="Demo role"
+                  value={demoRole}
+                  onChange={(e) => setDemoRole(e.target.value)}
+                  disabled={busy}
+                  className="text-xs font-semibold text-[#102E2C] bg-[#F5FBFA] border border-[#D1EAE6] rounded-md px-2 py-1 focus:outline-none focus:border-[#008080]"
+                >
+                  <option value="owner">Owner</option>
+                  <option value="admin">Admin</option>
+                  <option value="recruiter">Recruiter</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    const demoSession = await staffApi.demoSignIn(demoRole);
+                    onLoginSuccess(demoSession);
+                  } catch (failure) {
+                    setError(failure.message || 'Could not start demo preview.');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="w-full py-2.5 rounded-lg bg-[#E0F7F4] hover:bg-[#CBEFE9] border border-[#9AD9D2] text-[#004D4D] text-xs font-extrabold flex items-center justify-center gap-2 transition-colors"
+              >
+                <span>One-tap demo login</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <p className="text-[11px] leading-relaxed text-[#486865]">
+                Uses sample data only. Sign in above with MFA to test hosted résumé uploads and downloads.
+              </p>
+            </div>
+          )}
         </form>
       </div>
     </div>

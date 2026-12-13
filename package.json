@@ -6,9 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "staging:local": "npm run build -- --mode staging-loopback && npm run build --prefix backend && node scripts/staging-local.mjs",
+    "verify": "node scripts/check-local-secrets.mjs && node --test tests/adminPermissions.test.mjs && npm run typecheck --prefix backend && npm test --prefix backend -- --maxWorkers=1 && npm run build && npm run build --prefix backend && node scripts/check-local-secrets.mjs --build"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",
@@ -23,4 +27,3 @@
     "vite": "^6.1.0"
   }
 }
-

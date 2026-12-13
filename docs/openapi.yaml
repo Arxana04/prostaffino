@@ -59,7 +59,7 @@ paths:
       operationId: submitCandidate
       summary: Submit an anonymous candidate application
       description: Send the bounded manifest part first and the résumé part second.
-        Total body limit is 5,100,000 bytes. The candidate_apply challenge is required
+        Total body limit is 5,100,000 bytes. The application challenge is required
         for new work. A matching completed retry returns the same generic 202. A retryable
         409 may include Retry-After. Idempotency keys expire after the documented
         retry window.
@@ -78,17 +78,18 @@ paths:
               - resume
               properties:
                 manifest:
-                  "$ref": "#/components/schemas/CandidateManifest"
+                  oneOf:
+                  - "$ref": "#/components/schemas/CandidateManifest"
+                  - "$ref": "#/components/schemas/TalentNetworkManifest"
                 resume:
                   type: string
                   format: binary
-                  description: Exactly one PDF, at most 5,000,000 bytes. Structural
-                    validation is performed against the actual content.
+                  description: One PDF or DOCX, at most 5,000,000 bytes. The format must match the manifest and file extension.
             encoding:
               manifest:
                 contentType: application/json
               resume:
-                contentType: application/pdf
+                contentType: application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document
       responses:
         '202':
           "$ref": "#/components/responses/Accepted"
@@ -106,14 +107,49 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/public/talent-network-notice":
+    get:
+      tags: [Anonymous intake]
+      operationId: getTalentNetworkNotice
+      summary: Read the versioned Talent Network privacy notice
+      security: []
+      responses:
+        '200':
+          description: The notice to acknowledge when submitting to the Talent Network.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, locale, text]
+                properties:
+                  version: {type: string}
+                  locale: {type: string}
+                  text: {type: string}
+  "/public/corporate-enquiry-notice":
+    get:
+      tags: [Anonymous intake]
+      operationId: getCorporateEnquiryNotice
+      summary: Read the current notice for employer submissions
+      security: []
+      responses:
+        '200':
+          description: Current privacy acknowledgement text and version.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, text]
+                properties:
+                  version: {type: string}
+                  text: {type: string}
   "/public/corporate-enquiries":
     post:
       tags:
       - Anonymous intake
       operationId: submitCorporateEnquiry
       summary: Submit an anonymous corporate hiring enquiry
-      description: Small JSON request with the corporate_enquiry challenge. Matching
-        completed retries return the same generic receipt.
+      description: Requires the enquiry challenge. Identical completed retries return
+        the same receipt. Staging requires the structured brief and current acknowledgement.
       security: []
       parameters:
       - "$ref": "#/components/parameters/IdempotencyKey"
@@ -122,10 +158,20 @@ paths:
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/EnquiryInput"
+              oneOf:
+              - "$ref": "#/components/schemas/StructuredEnquiryInput"
+              - "$ref": "#/components/schemas/EnquiryInput"
       responses:
         '202':
-          "$ref": "#/components/responses/Accepted"
+          description: Accepted. Structured submissions include an opaque reference.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: {type: string}
+                  reference: {type: string, format: uuid}
         '400':
           "$ref": "#/components/responses/Error400"
         '409':
@@ -203,6 +249,57 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/public/website-metrics":
+    post:
+      tags:
+      - Public
+      operationId: recordWebsiteMetric
+      summary: Increment a local daily website activity count
+      description: Accepts only a same-origin loopback request and a fixed event and context pair.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [event, context]
+              properties:
+                event:
+                  enum: [page_view, cta_click, job_interaction, form_started, form_abandoned, upload_failure, submission_failure]
+                context:
+                  enum: [home, about, apply, employers, contact, privacy, application, enquiry, site, job]
+      responses:
+        '204':
+          description: The daily count was recorded.
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
+        '503':
+          "$ref": "#/components/responses/Error503"
+  "/public/challenge":
+    get:
+      tags:
+      - Public
+      operationId: getPublicChallenge
+      summary: Read the public Turnstile widget configuration
+      security: []
+      responses:
+        '200':
+          description: The public widget site key, or null for localhost fixture mode.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [siteKey]
+                properties:
+                  siteKey:
+                    type: [string, 'null']
   "/public/privacy-notice":
     get:
       tags:
@@ -860,7 +957,7 @@ paths:
           format: uuid
       responses:
         '200':
-          description: Approved PDF attachment.
+          description: Approved PDF or DOCX attachment.
           headers:
             Content-Disposition:
               "$ref": "#/components/headers/Attachment"
@@ -868,6 +965,10 @@ paths:
               "$ref": "#/components/headers/NoStore"
           content:
             application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema:
                 type: string
                 format: binary
@@ -972,6 +1073,37 @@ paths:
         '503':
           "$ref": "#/components/responses/Error503"
   "/admin/candidates/{candidateId}/assignments":
+    get:
+      tags:
+      - Staff administration
+      operationId: listCandidateAssignments
+      summary: List direct candidate assignments for an owner or admin
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: candidateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200':
+          description: Direct staff assignments.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffAssignmentPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
     post:
       tags:
       - Staff administration
@@ -1061,6 +1193,42 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/admin/candidates/{candidateId}/hold":
+    put:
+      tags:
+      - Staff administration
+      operationId: changeCandidateHold
+      summary: Set or lift a candidate preservation hold
+      description: Owner and recent MFA required. A null date lifts the hold.
+      security:
+      - sessionCookie: []
+        csrfToken: []
+      parameters:
+      - name: candidateId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [holdUntil]
+              properties:
+                holdUntil: {type: [string, 'null'], format: date-time}
+      responses:
+        '200':
+          description: The preservation hold was updated.
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+        '409':
+          "$ref": "#/components/responses/Error409"
   "/admin/candidates/{candidateId}/purge":
     post:
       tags:
@@ -1104,6 +1272,136 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/admin/client-submissions/search":
+    post:
+      tags: [Staff administration]
+      operationId: searchClientSubmissions
+      summary: Search the protected client submissions inbox
+      description: Admin or Owner. Company and role filters stay in the request body. Date filters include both endpoints in UTC.
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SubmissionSearch"
+      responses:
+        '200':
+          description: One cursor page of submission summaries with contact fields omitted.
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+  "/admin/client-submissions/export":
+    post:
+      tags: [Staff administration]
+      operationId: exportClientSubmissions
+      summary: Export an audited CSV of up to 500 submission summaries
+      description: Owner with recent MFA. Excludes contact fields and internal notes.
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SubmissionFilters"
+      responses:
+        '200':
+          description: Spreadsheet-safe CSV.
+          content:
+            text/csv:
+              schema: {type: string}
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '403':
+          "$ref": "#/components/responses/Error403"
+  "/admin/client-submissions/{enquiryId}":
+    parameters:
+    - {name: enquiryId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [Staff administration]
+      operationId: getClientSubmission
+      summary: Read a submission with its contact details and brief
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Submission detail for an Admin or Owner.
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
+  "/admin/client-submissions/{enquiryId}/assignment":
+    parameters:
+    - {name: enquiryId, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      tags: [Staff administration]
+      operationId: assignClientSubmission
+      summary: Assign the responsible staff member on an open submission
+      description: Admin or Owner. The assignment records responsibility for follow-up.
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [staffId]
+              properties:
+                staffId: {type: [string, 'null'], format: uuid}
+      responses:
+        '200':
+          description: Updated submission detail.
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
+  "/admin/client-submissions/{enquiryId}/notes":
+    parameters:
+    - {name: enquiryId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [Staff administration]
+      operationId: listClientSubmissionNotes
+      summary: List internal notes for an Admin or Owner
+      security:
+      - sessionCookie: []
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200':
+          description: One cursor page of internal notes.
+        '403':
+          "$ref": "#/components/responses/Error403"
+    post:
+      tags: [Staff administration]
+      operationId: createClientSubmissionNote
+      summary: Append an audited internal note
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: {type: string, minLength: 1, maxLength: 2000}
+      responses:
+        '204':
+          description: Note saved.
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '409':
+          "$ref": "#/components/responses/Error409"
   "/admin/enquiries":
     get:
       tags:
@@ -1528,6 +1826,37 @@ paths:
         '503':
           "$ref": "#/components/responses/Error503"
   "/admin/requirements/{requirementId}/assignments":
+    get:
+      tags:
+      - Staff administration
+      operationId: listRequirementAssignments
+      summary: List requirement assignments for an owner or admin
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: requirementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200':
+          description: Staff assigned to the requirement.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StaffAssignmentPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '404':
+          "$ref": "#/components/responses/Error404"
     post:
       tags:
       - Staff administration
@@ -1617,6 +1946,30 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/admin/requirements/options":
+    get:
+      tags:
+      - Staff administration
+      operationId: listOpenRequirementOptions
+      summary: List open database requirements for an owner or admin linking applications
+      security:
+      - sessionCookie: []
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200':
+          description: Available requirements.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/RequirementOptionsPage"
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
   "/admin/applications":
     get:
       tags:
@@ -2102,6 +2455,49 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/admin/privacy-reviewers":
+    get:
+      tags:
+      - Staff administration
+      operationId: listPrivacyReviewers
+      summary: List active admin staff eligible for a privacy case
+      description: Owner only.
+      security:
+      - sessionCookie: []
+      parameters:
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Cursor"
+      responses:
+        '200':
+          description: Eligible privacy case handlers.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AssigneePage"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+  "/admin/operational-alerts":
+    get:
+      tags:
+      - Staff administration
+      operationId: listOperationalAlerts
+      summary: Read recent local operational alerts and delivery state
+      description: Owner and recent MFA required.
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Up to 40 local operational alerts.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/OperationalAlertList"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
   "/admin/settings/retention":
     get:
       tags:
@@ -2175,14 +2571,134 @@ paths:
           "$ref": "#/components/responses/Error429"
         '503':
           "$ref": "#/components/responses/Error503"
+  "/admin/insights":
+    get:
+      tags: [Staff administration]
+      operationId: staffInsights
+      summary: Read local recruitment and aggregate website metrics
+      description: Owner or admin. Date filters apply to activity and submissions. Open requirements reflect their current state.
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: fromDate
+        in: query
+        schema: { type: string, format: date }
+      - name: toDate
+        in: query
+        schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Aggregate totals, daily website activity, applications by stage and requirement, and recent applications.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [candidateCount, enquiryCount, openCount, daily, site, stages, positions, enquiryStates, recent]
+                properties:
+                  candidateCount: { type: integer }
+                  enquiryCount: { type: integer }
+                  openCount: { type: integer }
+                  daily:
+                    type: array
+                    items:
+                      allOf:
+                      - "$ref": "#/components/schemas/WebsiteCountTotals"
+                      - type: object
+                        required: [date]
+                        properties:
+                          date: { type: string, format: date }
+                  site:
+                    "$ref": "#/components/schemas/WebsiteCountTotals"
+                  stages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        status: { type: string }
+                        total: { type: integer }
+                  positions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        title: { type: string }
+                        total: { type: integer }
+                  enquiryStates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        status: { type: string }
+                        total: { type: integer }
+                  recent:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        candidateName: { type: string }
+                        requirementTitle: { type: string }
+                        location: { type: string }
+                        status: { type: string }
+                        createdAt: { type: string, format: date-time }
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+  "/admin/reports":
+    post:
+      tags: [Staff administration]
+      operationId: createStaffReport
+      summary: Generate an audited aggregate report
+      description: Owner or admin. Returns rows for browser preview and a formula-safe CSV.
+      security:
+      - sessionCookie: []
+        csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                kind: { enum: [traffic, recruitment, job_wise, conversion, enquiries] }
+                fromDate: { type: string, format: date }
+                toDate: { type: string, format: date }
+      responses:
+        '200':
+          description: The authorized report.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [title, headers, rows, csv]
+                properties:
+                  title: { type: string }
+                  headers: { type: array, items: { type: string } }
+                  rows:
+                    type: array
+                    items: { type: array, items: { type: [string, integer] } }
+                  csv: { type: string }
+        '400':
+          "$ref": "#/components/responses/Error400"
+        '401':
+          "$ref": "#/components/responses/Error401"
+        '403':
+          "$ref": "#/components/responses/Error403"
+        '429':
+          "$ref": "#/components/responses/Error429"
   "/admin/exports/candidates":
     post:
       tags:
       - Staff administration
       operationId: exportCandidates
-      summary: Stream a bounded candidate CSV export
-      description: Owner and recent MFA required. Audit before streaming. Fixed row
-        cap and supported filters prevent unbounded exports.
+      summary: Download a bounded candidate CSV export
+      description: Owner and recent MFA required. Exports up to 2,000 active, visible candidates. The export is audited before delivery.
       security:
       - sessionCookie: []
         csrfToken: []
@@ -2488,6 +3004,16 @@ components:
           type: string
           enum:
           - ok
+    WebsiteCountTotals:
+      type: object
+      required: [pageViews, formStarts, abandoned, failed, jobInteractions, hiringClicks]
+      properties:
+        pageViews: { type: integer }
+        formStarts: { type: integer }
+        abandoned: { type: integer }
+        failed: { type: integer }
+        jobInteractions: { type: integer }
+        hiringClicks: { type: integer }
     CandidateManifest:
       type: object
       additionalProperties: false
@@ -2529,6 +3055,11 @@ components:
           type: string
           minLength: 2
           maxLength: 160
+        sourceJobSlug:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+          description: Optional context from a public sample listing.
         qualifications:
           type: string
           minLength: 1
@@ -2548,6 +3079,48 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
+    TalentNetworkManifest:
+      type: object
+      additionalProperties: false
+      required: [fullName, email, phone, location, talentProfile, recruitmentConsent, privacyNoticeAcknowledged, privacyNoticeVersion, resumeFormat, resumeSha256, turnstileToken]
+      properties:
+        fullName: {type: string, minLength: 2, maxLength: 120}
+        email: {type: string, format: email, maxLength: 254}
+        phone: {type: string, pattern: '^[+][1-9][0-9]{6,14}$'}
+        location: {type: string, minLength: 2, maxLength: 160}
+        preferredRole: {type: string, minLength: 2, maxLength: 160}
+        sourceJobSlug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64}
+        talentProfile:
+          "$ref": "#/components/schemas/TalentProfile"
+        recruitmentConsent: {const: true}
+        privacyNoticeAcknowledged: {const: true}
+        privacyNoticeVersion: {type: string, minLength: 1, maxLength: 40}
+        resumeFormat: {type: string, enum: [pdf, docx]}
+        resumeSha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        turnstileToken: {type: string, minLength: 1, maxLength: 2048}
+    TalentProfile:
+      type: object
+      additionalProperties: false
+      required: [relocation, experienceBand, noticePeriod, keySkills, accuracyConfirmed]
+      properties:
+        relocation: {type: string, enum: ['yes', 'no', discussion]}
+        experienceBand: {type: string, enum: [fresher, under_1, '1_to_2', '2_to_3', '3_to_5', '5_to_10', '10_plus']}
+        noticePeriod: {type: string, enum: [immediate, '15_days', '30_days', '45_days', '60_days', '90_days', over_90_days, serving, negotiable]}
+        keySkills: {type: string, minLength: 1, maxLength: 600}
+        accuracyConfirmed: {const: true}
+        currentCtc:
+          oneOf:
+          - type: object
+            additionalProperties: false
+            required: [preference, amountLpa]
+            properties:
+              preference: {const: amount}
+              amountLpa: {type: string, pattern: '^[0-9]{1,6}(\.[0-9]{1,2})?$'}
+          - type: object
+            additionalProperties: false
+            required: [preference]
+            properties:
+              preference: {enum: [not_applicable, discussion]}
     EnquiryInput:
       type: object
       additionalProperties: false
@@ -2588,6 +3161,73 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
+    StructuredEnquiryInput:
+      type: object
+      additionalProperties: false
+      required: [companyName, contactName, businessEmail, phone, brief, noticeVersion, privacyAcknowledged, turnstileToken]
+      properties:
+        companyName: {type: string, minLength: 2, maxLength: 160}
+        contactName: {type: string, minLength: 2, maxLength: 120}
+        businessEmail: {type: string, format: email, maxLength: 254}
+        phone: {type: string, pattern: '^[+][1-9][0-9]{6,14}$'}
+        brief:
+          "$ref": "#/components/schemas/HiringBrief"
+        noticeVersion: {type: string, maxLength: 50}
+        privacyAcknowledged: {const: true}
+        turnstileToken: {type: string, minLength: 1, maxLength: 2048}
+    HiringBrief:
+      type: object
+      additionalProperties: false
+      required: [objective, industry, location, roles]
+      properties:
+        objective: {type: string, minLength: 5, maxLength: 300}
+        industry: {type: string, minLength: 1, maxLength: 80}
+        location: {type: string, minLength: 1, maxLength: 160}
+        workMode: {type: string, enum: [remote, hybrid, on-site]}
+        targetDate: {type: string, format: date}
+        roles:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, headcount]
+            properties:
+              title: {type: string, minLength: 1, maxLength: 120}
+              headcount: {type: integer, minimum: 1, maximum: 10000}
+              skills: {type: string, minLength: 1, maxLength: 180}
+              experience: {type: string, minLength: 1, maxLength: 120}
+        budget:
+          type: object
+          additionalProperties: false
+          required: [currency, minimumMinor, maximumMinor]
+          properties:
+            currency: {type: string, enum: [INR, USD, GBP, EUR]}
+            minimumMinor: {type: integer, minimum: 0, maximum: 100000000000}
+            maximumMinor: {type: integer, minimum: 1, maximum: 100000000000}
+        capabilities: {type: string, minLength: 1, maxLength: 200}
+        engagement: {type: string, minLength: 1, maxLength: 120}
+        challenges: {type: string, minLength: 1, maxLength: 200}
+        details: {type: string, minLength: 1, maxLength: 500}
+    SubmissionFilters:
+      type: object
+      additionalProperties: false
+      properties: &submissionFilterProperties
+        company: {type: string, minLength: 1, maxLength: 160}
+        role: {type: string, minLength: 1, maxLength: 120}
+        status:
+          "$ref": "#/components/schemas/EnquiryStatus"
+        fromDate: {type: string, format: date}
+        toDate: {type: string, format: date}
+        order: {type: string, enum: [newest, oldest], default: newest}
+    SubmissionSearch:
+      type: object
+      additionalProperties: false
+      properties:
+        <<: *submissionFilterProperties
+        cursor: {type: string, minLength: 1, maxLength: 1024}
+        limit: {type: integer, minimum: 1, maximum: 100, default: 25}
     PrivacyRequestType:
       type: string
       enum:
@@ -2863,7 +3503,7 @@ components:
           minLength: 1
           maxLength: 160
         preferredRole:
-          type: string
+          type: [string, 'null']
           minLength: 1
           maxLength: 160
         status:
@@ -2885,6 +3525,8 @@ components:
       - phone
       - experienceYears
       - qualifications
+      - sourceJobSlug
+      - talentProfile
       properties:
         id:
           type: string
@@ -2898,7 +3540,7 @@ components:
           minLength: 1
           maxLength: 160
         preferredRole:
-          type: string
+          type: [string, 'null']
           minLength: 1
           maxLength: 160
         status:
@@ -2915,14 +3557,21 @@ components:
           pattern: "^\\+[1-9][0-9]{6,14}$"
           description: Normalized international number in E.164 form.
         experienceYears:
-          type: number
+          type: [number, 'null']
           minimum: 0
           maximum: 80
+        sourceJobSlug:
+          type: [string, 'null']
+          maxLength: 64
         qualifications:
           anyOf:
           - type: string
             minLength: 1
             maxLength: 1000
+          - type: 'null'
+        talentProfile:
+          anyOf:
+          - "$ref": "#/components/schemas/TalentProfile"
           - type: 'null'
     CandidateSearch:
       type: object
@@ -2941,6 +3590,11 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        keyword:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Matches candidate-declared professional fields or an exact skill from an approved PDF.
         status:
           "$ref": "#/components/schemas/CandidateStatus"
         limit:
@@ -2988,7 +3642,12 @@ components:
           minimum: 1
           maximum: 2147483647
         mediaType:
-          const: application/pdf
+          enum: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+        extractionStatus:
+          enum: [indexed, needs_review, null]
+        extractedSkills:
+          type: [array, 'null']
+          items: {type: string}
         sizeBytes:
           type: integer
           minimum: 1
@@ -3102,6 +3761,7 @@ components:
       - requirementDetails
       - status
       - createdAt
+      - requirementId
       properties:
         id:
           type: string
@@ -3132,6 +3792,10 @@ components:
           maxLength: 4000
         status:
           "$ref": "#/components/schemas/EnquiryStatus"
+        requirementId:
+          description: Linked draft or current hiring requirement after conversion.
+          type: [string, 'null']
+          format: uuid
         createdAt:
           type: string
           format: date-time
@@ -3352,6 +4016,7 @@ components:
       - id
       - candidateId
       - requirementId
+      - requirementTitle
       - status
       - version
       - updatedAt
@@ -3365,6 +4030,16 @@ components:
         requirementId:
           type: string
           format: uuid
+        candidateName:
+          type: string
+          description: Included in list responses.
+        createdAt:
+          type: string
+          format: date-time
+          description: Included in list responses.
+        requirementTitle:
+          type: string
+          maxLength: 160
         status:
           "$ref": "#/components/schemas/ApplicationStatus"
         version:
@@ -3550,6 +4225,7 @@ components:
       - reviewerId
       - dueAt
       - createdAt
+      - resolutionCode
       properties:
         id:
           type: string
@@ -3580,6 +4256,17 @@ components:
         createdAt:
           type: string
           format: date-time
+        resolutionCode:
+          type: [string, 'null']
+        candidate:
+          description: Limited candidate information on an authorized verified case detail.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [fullName, email, holdUntil]
+          properties:
+            fullName: {type: string}
+            email: {type: string, format: email}
+            holdUntil: {type: [string, 'null'], format: date-time}
     PrivacyPage:
       type: object
       additionalProperties: false
@@ -3682,6 +4369,25 @@ components:
             minLength: 1
             maxLength: 1024
           - type: 'null'
+    OperationalAlertList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, code, state, attempts, createdAt, updatedAt]
+            properties:
+              id: {type: string, format: uuid}
+              code: {type: string}
+              state: {type: string, enum: [pending, running, succeeded, dead]}
+              attempts: {type: integer, minimum: 0}
+              createdAt: {type: string, format: date-time}
+              updatedAt: {type: string, format: date-time}
     RetentionPolicy:
       type: object
       additionalProperties: false
@@ -3689,17 +4395,22 @@ components:
       - version
       - candidateDays
       - auditDays
+      - backupDays
       - noticeVersion
       properties:
         version:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 2147483647
         candidateDays:
           type: integer
           minimum: 1
           maximum: 3650
         auditDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        backupDays:
           type: integer
           minimum: 1
           maximum: 3650
@@ -3718,13 +4429,17 @@ components:
       properties:
         expectedVersion:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 2147483647
         candidateDays:
           type: integer
           minimum: 1
           maximum: 3650
         auditDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        backupDays:
           type: integer
           minimum: 1
           maximum: 3650
@@ -3760,6 +4475,51 @@ components:
         privacyRequestId:
           type: string
           format: uuid
+    StaffAssignmentPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, staffId, displayName]
+            properties:
+              id:
+                type: string
+                format: uuid
+              staffId:
+                type: string
+                format: uuid
+              displayName:
+                type: string
+                maxLength: 120
+        nextCursor:
+          type: [string, 'null']
+    RequirementOptionsPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title]
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+                maxLength: 160
+        nextCursor:
+          type: [string, 'null']
     Assignee:
       type: object
       additionalProperties: false

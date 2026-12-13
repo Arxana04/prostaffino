@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { scanResume } from './clamav.js';
+import { lockCandidateStorage } from '../db/candidate-lock.js';
+import { withTransaction } from '../db/transaction.js';
 import { cleanStaleSpool, spool } from './files.js';
 import { approved, objectPattern, quarantine } from './storage.js';
 import type { Bucket, ResumeStorage } from './storage.js';
+import { resumeFormatForKey } from './resume-formats.js';
 
 type Job = {
   id: string; kind: 'resume_scan' | 'orphan_cleanup'; object_id: string | null;
   lease_token: string; attempts: number; payload: { quarantineKey?: string };
 };
 type ObjectRecord = {
+  candidate_id: string;
   quarantine_key: string | null; approved_key: string | null; sha256: string; size_bytes: number;
   state: 'pending' | 'scanning' | 'approved' | 'rejected' | 'purging' | 'deleted'; candidate_state: string;
 };
@@ -64,6 +68,10 @@ export function createResumeWorker(pool: pg.Pool, storage: ResumeStorage, scan =
             VALUES ('orphan_cleanup', ('quarantine:' || $1::text), jsonb_build_object('quarantineKey', $1::text))
             ON CONFLICT (kind, dedupe_key) DO NOTHING
           `, [verdict.key]);
+          if (verdict.safe && resumeFormatForKey(verdict.key) === 'pdf') {
+            await db.query(`INSERT INTO recruitment.background_jobs (kind, object_id, dedupe_key, payload)
+              VALUES ('resume_extract', $1::uuid, $1::uuid::text, '{}'::jsonb) ON CONFLICT (kind, dedupe_key) DO NOTHING`, [job.object_id]);
+          }
         }
       }
       await db.query(`
@@ -92,7 +100,7 @@ export function createResumeWorker(pool: pg.Pool, storage: ResumeStorage, scan =
 
   async function processScan(job: Job) {
     const { rows } = await pool.query<ObjectRecord>(`
-      SELECT o.quarantine_key, o.approved_key, o.sha256, o.size_bytes, o.state, c.state AS candidate_state
+      SELECT o.candidate_id, o.quarantine_key, o.approved_key, o.sha256, o.size_bytes, o.state, c.state AS candidate_state
       FROM recruitment.resume_objects o JOIN recruitment.candidates c ON c.id = o.candidate_id
       WHERE o.id = $1
     `, [job.object_id]);
@@ -116,15 +124,28 @@ export function createResumeWorker(pool: pg.Pool, storage: ResumeStorage, scan =
         return;
       }
 
-      if (await storage.put(approved, key, file.path, file.bytes) === 'exists') {
-        const previous = await spool(await storage.get(approved, key));
-        try {
-          if (previous.digest !== file.digest || previous.bytes !== file.bytes) throw new Error('Approved object mismatch');
-        } finally {
-          await previous.cleanup();
+      const published = await withTransaction(pool, async db => {
+        await lockCandidateStorage(db, object.candidate_id);
+        const eligible = await db.query(`SELECT 1 FROM recruitment.resume_objects o
+          JOIN recruitment.candidates c ON c.id=o.candidate_id
+          JOIN recruitment.background_jobs j ON j.object_id=o.id
+          WHERE o.id=$1 AND o.state IN ('pending','scanning') AND c.state='active'
+            AND j.id=$2 AND j.lease_token=$3 AND j.state='running' AND j.lease_expires_at>now()
+            AND NOT EXISTS (SELECT 1 FROM recruitment.deletion_markers d WHERE d.candidate_id=c.id)`,
+        [job.object_id, job.id, job.lease_token]);
+        if (!eligible.rowCount) return false;
+
+        if (await storage.put(approved, key, file.path, file.bytes) === 'exists') {
+          const previous = await spool(await storage.get(approved, key));
+          try {
+            if (previous.digest !== file.digest || previous.bytes !== file.bytes) throw new Error('Approved object mismatch');
+          } finally {
+            await previous.cleanup();
+          }
         }
-      }
-      await finish(job, { safe: true, key, version: result.version });
+        return true;
+      });
+      await finish(job, published ? { safe: true, key, version: result.version } : undefined);
     } finally {
       await file.cleanup();
     }
@@ -178,6 +199,15 @@ export function createResumeWorker(pool: pg.Pool, storage: ResumeStorage, scan =
       AND (state <> 'reserved' OR lease_expires_at < now() - interval '15 minutes')
     `);
     await pool.query('DELETE FROM recruitment.rate_limit_windows WHERE window_expires_at < now()');
+    await pool.query(`INSERT INTO recruitment.background_jobs (kind, object_id, dedupe_key, payload)
+      SELECT 'resume_extract', o.id, o.id::text, '{}'::jsonb FROM recruitment.resume_objects o
+      JOIN recruitment.candidates c ON c.id = o.candidate_id
+      WHERE o.state = 'approved' AND o.media_type = 'application/pdf' AND c.state = 'active' AND c.retention_due_at > now()
+        AND NOT EXISTS (SELECT 1 FROM recruitment.resume_extractions x WHERE x.object_id = o.id)
+        AND NOT EXISTS (SELECT 1 FROM recruitment.background_jobs j WHERE j.kind = 'resume_extract' AND j.dedupe_key = o.id::text)
+      ORDER BY o.created_at, o.id LIMIT 100 ON CONFLICT (kind, dedupe_key) DO NOTHING`);
+    await pool.query('SELECT recruitment.trim_local_website_metrics()');
+    await pool.query('SELECT recruitment.trim_local_staff_sessions()');
     await cleanStaleSpool(cutoff);
   }
 

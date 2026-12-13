@@ -1,26 +1,49 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { withTransaction } from '../db/transaction.js';
 import { z } from 'zod';
 import { maxResumeBytes, noticeVersion } from './config.js';
 import { IntakeFailure, unavailable } from './files.js';
+import { resumeMediaTypes } from './resume-formats.js';
+import type { ResumeFormat } from './resume-formats.js';
+import { talentNoticeVersion, talentProfile } from './talent-profile.js';
 
-export const candidateManifest = z.strictObject({
+const base = {
   fullName: z.string().trim().min(2).max(120),
   email: z.email().max(254).transform(value => value.toLowerCase()),
   phone: z.string().regex(/^\+[1-9][0-9]{6,14}$/),
   location: z.string().trim().min(2).max(160),
+};
+const position = {
+  sourceJobSlug: z.string().max(64).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).optional(),
+};
+const submission = {
+  recruitmentConsent: z.literal(true),
+  privacyNoticeAcknowledged: z.literal(true),
+  privacyNoticeVersion: z.string().min(1).max(40),
+  resumeSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  turnstileToken: z.string().min(1).max(2048),
+};
+const legacyManifest = z.strictObject({
+  ...base,
   experienceYears: z.number().min(0).max(80).multipleOf(0.5),
   preferredRole: z.string().trim().min(2).max(160),
   qualifications: z.string().trim().max(1000).optional(),
-  recruitmentConsent: z.literal(true),
-  privacyNoticeAcknowledged: z.literal(true),
-  privacyNoticeVersion: z.literal(noticeVersion),
-  resumeSha256: z.string().regex(/^[a-f0-9]{64}$/),
-  turnstileToken: z.string().min(1).max(2048),
+  ...position,
+  ...submission,
 });
+const talentManifest = z.strictObject({
+  ...base,
+  ...position,
+  preferredRole: z.string().trim().min(2).max(160).optional(),
+  talentProfile,
+  resumeFormat: z.enum(['pdf', 'docx']),
+  ...submission,
+});
+export const candidateManifest = z.union([legacyManifest, talentManifest]);
 
 export type Manifest = z.infer<typeof candidateManifest>;
-type FingerprintInput = Omit<Manifest, 'turnstileToken'>;
+type FingerprintInput = Omit<z.infer<typeof legacyManifest>, 'turnstileToken'> | Omit<z.infer<typeof talentManifest>, 'turnstileToken'>;
 const hash = (input: string) => createHash('sha256').update(input).digest('hex');
 
 export type RequestIdentity = { key: string; fingerprint: string };
@@ -38,21 +61,6 @@ function requireEquivalent(receipt: Receipt | undefined, request: RequestIdentit
   }
 }
 
-async function transaction<T>(pool: pg.Pool, action: (db: pg.PoolClient) => Promise<T>) {
-  const db = await pool.connect();
-  try {
-    await db.query('BEGIN');
-    const result = await action(db);
-    await db.query('COMMIT');
-    return result;
-  } catch (error) {
-    await db.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally {
-    db.release();
-  }
-}
-
 export function createIntakeRepository(pool: pg.Pool, retentionDays: number) {
   async function receipt(request: RequestIdentity, db: pg.Pool | pg.PoolClient = pool) {
     const { rows } = await db.query<Receipt>(`
@@ -63,15 +71,15 @@ export function createIntakeRepository(pool: pg.Pool, retentionDays: number) {
     return rows[0];
   }
 
-  async function reserve(request: RequestIdentity) {
-    return transaction(pool, async db => {
+  async function reserve(request: RequestIdentity, format: ResumeFormat) {
+    return withTransaction(pool, async db => {
       await db.query('SELECT pg_advisory_xact_lock(472916, 3)');
       const existing = await receipt(request, db);
       if (existing?.state === 'accepted') return null;
 
       const { rows } = await db.query<{ pressure: string }>('SELECT recruitment.intake_pressure() AS pressure');
       if (!rows[0] || Number(rows[0].pressure) + maxResumeBytes > 250_000_000) throw unavailable();
-      const reservation = { ...request, token: randomUUID(), objectKey: randomUUID() + '.pdf' };
+      const reservation = { ...request, token: randomUUID(), objectKey: randomUUID() + '.' + format };
       const result = await db.query(`
         INSERT INTO recruitment.submission_requests
           (operation, key_digest, fingerprint, state, lease_token, lease_expires_at, expires_at, temporary_object_key)
@@ -92,19 +100,29 @@ export function createIntakeRepository(pool: pg.Pool, retentionDays: number) {
   }
 
   async function accept(reservation: Reservation, manifest: FingerprintInput, bytes: number) {
-    return transaction(pool, async db => {
+    return withTransaction(pool, async db => {
+      const configured = await db.query<{ days: number; version: string }>(`
+        SELECT policy.candidate_days AS days, notice.version FROM recruitment.retention_policy policy
+        JOIN recruitment.notice_versions notice ON notice.id = policy.notice_version_id
+        WHERE policy.effective_at <= now() ORDER BY policy.effective_at DESC, policy.version DESC LIMIT 1`);
+      const current = configured.rows[0] ?? { days: retentionDays, version: noticeVersion };
+      const expectedNotice = 'talentProfile' in manifest ? talentNoticeVersion : current.version;
+      if (manifest.privacyNoticeVersion !== expectedNotice) {
+        throw new IntakeFailure(422, 'NOTICE_VERSION_CHANGED', 'Refresh the application form and acknowledge the current privacy notice.');
+      }
       const candidate = await db.query<{ id: string }>(`
         INSERT INTO recruitment.candidates (full_name, email, phone, location, experience_years,
-          preferred_role, qualifications, retention_due_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(days => $8))
+          preferred_role, qualifications, retention_due_at, source_job_slug, talent_profile)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(days => $8), $9, $10)
         RETURNING id
-      `, [manifest.fullName, manifest.email, manifest.phone, manifest.location, manifest.experienceYears,
-        manifest.preferredRole, manifest.qualifications || null, retentionDays]);
+      `, [manifest.fullName, manifest.email, manifest.phone, manifest.location, 'experienceYears' in manifest ? manifest.experienceYears : null,
+        manifest.preferredRole ?? null, 'qualifications' in manifest ? manifest.qualifications || null : null,
+        current.days, manifest.sourceJobSlug ?? null, 'talentProfile' in manifest ? manifest.talentProfile : null]);
       const candidateId = candidate.rows[0]?.id;
       const object = await db.query<{ id: string }>(`
-        INSERT INTO recruitment.resume_objects (candidate_id, quarantine_key, sha256, size_bytes)
-        VALUES ($1, $2, $3, $4) RETURNING id
-      `, [candidateId, reservation.objectKey, manifest.resumeSha256, bytes]);
+        INSERT INTO recruitment.resume_objects (candidate_id, quarantine_key, sha256, size_bytes, media_type)
+        VALUES ($1, $2, $3, $4, $5) RETURNING id
+      `, [candidateId, reservation.objectKey, manifest.resumeSha256, bytes, resumeMediaTypes['resumeFormat' in manifest ? manifest.resumeFormat : 'pdf']]);
       const objectId = object.rows[0]?.id;
       await db.query('INSERT INTO recruitment.resumes (candidate_id, object_id, version) VALUES ($1, $2, 1)', [candidateId, objectId]);
       const consent = await db.query(`
@@ -129,7 +147,7 @@ export function createIntakeRepository(pool: pg.Pool, retentionDays: number) {
   }
 
   async function release(reservation: Reservation, objectMayExist: boolean) {
-    await transaction(pool, async db => {
+    await withTransaction(pool, async db => {
       const update = await db.query(`
         UPDATE recruitment.submission_requests
         SET state = 'retryable', lease_token = NULL, lease_expires_at = NULL,
@@ -146,11 +164,14 @@ export function createIntakeRepository(pool: pg.Pool, retentionDays: number) {
     });
   }
 
-  async function notice() {
+  async function notice(talentNetwork = false) {
     const { rows } = await pool.query<{ version: string; locale: string; text: string }>(`
       SELECT version, locale, notice_text AS text FROM recruitment.notice_versions
-      WHERE version = $1 AND purpose = 'recruitment' AND locale = 'en'
-    `, [noticeVersion]);
+      WHERE version = CASE WHEN $2::boolean THEN $3 ELSE coalesce((SELECT n.version FROM recruitment.retention_policy p
+        JOIN recruitment.notice_versions n ON n.id = p.notice_version_id
+        WHERE p.effective_at <= now() ORDER BY p.effective_at DESC, p.version DESC LIMIT 1), $1) END
+        AND purpose = 'recruitment' AND locale = 'en'
+    `, [noticeVersion, talentNetwork, talentNoticeVersion]);
     if (!rows[0]) throw unavailable();
     return rows[0];
   }

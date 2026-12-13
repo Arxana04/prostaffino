@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Users,
   FileText,
@@ -9,60 +9,27 @@ import {
   TrendingUp,
   ArrowRight
 } from 'lucide-react';
-import { adminApi } from '../services/adminApi';
+import { InsightsFeedback, useInsights } from './adminInsights';
 
-export default function AdminOverview({ session, dateRange, onNavigate }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+export default function AdminOverview({ dateRange, onNavigate }) {
+  const state = useInsights(dateRange);
+  if (!state.data) return <InsightsFeedback state={state} />;
 
-  useEffect(() => {
-    let active = true;
-    adminApi
-      .getOverview(session, dateRange)
-      .then((res) => {
-        if (active) {
-          setData(res);
-          setError('');
-        }
-      })
-      .catch((err) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [session, dateRange]);
-
-  if (error) {
-    return (
-      <div className="rounded-xl bg-rose-50 border border-rose-200 p-5 text-sm font-semibold text-rose-700">
-        {error}
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className="py-12 text-center text-sm font-medium text-[#486865]">
-        Loading overview metrics...
-      </div>
-    );
-  }
-
-  const { kpis, trafficSeries, applicationsByPosition, recentApplications } = data;
+  const { daily: trafficSeries, positions: applicationsByPosition, recent: recentApplications, site,
+    candidateCount, enquiryCount, openCount } = state.data;
 
   const cards = [
-    { label: 'Website Visitors', value: kpis.websiteVisitors.toLocaleString(), icon: Users, route: '/admin/analytics' },
-    { label: 'Forms Started', value: kpis.formsStarted.toLocaleString(), icon: FileText, route: '/admin/analytics' },
-    { label: 'Successful Applications', value: kpis.successfulApplications.toLocaleString(), icon: CheckCircle2, route: '/admin/candidates' },
-    { label: 'Corporate Enquiries', value: kpis.corporateEnquiries.toLocaleString(), icon: Building2, route: '/admin/enquiries' },
-    { label: 'Active Job Positions', value: kpis.activePositions.toLocaleString(), icon: Briefcase, route: '/admin/jobs' },
-    { label: 'Form Completion Rate', value: `${kpis.formCompletionRate}%`, icon: Percent, route: '/admin/analytics' },
-    { label: 'Application Conversion', value: `${kpis.applicationConversionRate}%`, icon: TrendingUp, route: '/admin/reports' }
+    { label: 'Page Views', value: site.pageViews, icon: Users, route: '/admin/analytics' },
+    { label: 'Forms Started', value: site.formStarts, icon: FileText, route: '/admin/analytics' },
+    { label: 'Retained Submissions', value: candidateCount, icon: CheckCircle2, route: '/admin/candidates' },
+    { label: 'Corporate Enquiries', value: enquiryCount, icon: Building2, route: '/admin/enquiries' },
+    { label: 'Currently Open Requirements', value: openCount, icon: Briefcase, route: '/admin/requirements' },
+    { label: 'Form Errors', value: site.failed, icon: Percent, route: '/admin/analytics' },
+    { label: 'Job Interactions', value: site.jobInteractions, icon: TrendingUp, route: '/admin/reports' }
   ];
 
-  const maxVisitors = Math.max(1, ...trafficSeries.map((d) => d.visitors));
-  const maxPosCount = Math.max(1, ...applicationsByPosition.map((p) => p.count));
+  const maxVisitors = Math.max(1, ...trafficSeries.map((d) => d.pageViews));
+  const maxPosCount = Math.max(1, ...applicationsByPosition.map((p) => p.total));
 
   // Build minimalist SVG polyline for traffic trend
   const chartW = 540;
@@ -75,7 +42,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
         trafficSeries.length > 1
           ? padX + (idx / (trafficSeries.length - 1)) * (chartW - padX * 2)
           : chartW / 2;
-      const y = chartH - padY - (d.visitors / maxVisitors) * (chartH - padY * 2);
+      const y = chartH - padY - (d.pageViews / maxVisitors) * (chartH - padY * 2);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
@@ -100,7 +67,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
                 </div>
               </div>
               <div className="text-2xl font-extrabold text-[#102E2C] tracking-tight">
-                {card.value}
+                {card.value.toLocaleString()}
               </div>
               <div className="text-[11px] font-semibold text-[#008080] mt-1 inline-flex items-center space-x-1 opacity-80 group-hover:opacity-100">
                 <span>View details</span>
@@ -111,7 +78,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
         })}
       </div>
 
-      {/* Charts Row: Traffic Trends & Applications by Position */}
+      {/* Charts Row: Traffic Trends & Applications by Requirement */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Traffic Trends */}
         <div className="lg:col-span-7 rounded-xl bg-white border border-[#D1EAE6] p-6 shadow-subtle">
@@ -121,7 +88,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
                 Website Traffic Trends
               </h2>
               <p className="text-xs text-[#486865]">
-                Daily anonymous visitors across selected window
+                Page views on days with recorded activity
               </p>
             </div>
             <button
@@ -151,13 +118,13 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
                     trafficSeries.length > 1
                       ? padX + (idx / (trafficSeries.length - 1)) * (chartW - padX * 2)
                       : chartW / 2;
-                  const y = chartH - padY - (d.visitors / maxVisitors) * (chartH - padY * 2);
+                  const y = chartH - padY - (d.pageViews / maxVisitors) * (chartH - padY * 2);
                   return <circle key={d.date} cx={x} cy={y} r="3" fill="#004D4D" />;
                 })}
               </svg>
               <div className="flex items-center justify-between text-[11px] font-medium text-[#486865] pt-2">
                 <span>{trafficSeries[0]?.date}</span>
-                <span>Peak: {maxVisitors} visitors/day</span>
+                <span>Peak: {Math.max(...trafficSeries.map(day => day.pageViews))} views/day</span>
                 <span>{trafficSeries[trafficSeries.length - 1]?.date}</span>
               </div>
             </div>
@@ -173,7 +140,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-extrabold text-[#102E2C]">
-                Applications by Position
+                Applications by Requirement
               </h2>
               <p className="text-xs text-[#486865]">
                 Distribution across open &amp; closed roles
@@ -181,24 +148,25 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('/admin/jobs')}
+              onClick={() => onNavigate('/admin/requirements')}
               className="text-xs font-bold text-[#008080] hover:underline"
             >
-              Positions →
+              Requirements →
             </button>
           </div>
 
           <div className="space-y-3">
+            {!applicationsByPosition.length && <p className="text-xs text-[#486865]">No applications in this date range.</p>}
             {applicationsByPosition.slice(0, 6).map((pos) => (
-              <div key={pos.positionId} className="space-y-1">
+              <div key={pos.id} className="space-y-1">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-[#102E2C] truncate">{pos.title}</span>
-                  <span className="text-[#008080] font-bold">{pos.count}</span>
+                  <span className="text-[#008080] font-bold">{pos.total}</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-[#F5FBFA] border border-[#D1EAE6]/70 overflow-hidden">
                   <div
                     className="h-full bg-[#008080] rounded-full transition-all duration-300"
-                    style={{ width: `${Math.round((pos.count / maxPosCount) * 100)}%` }}
+                    style={{ width: `${Math.round((pos.total / maxPosCount) * 100)}%` }}
                   />
                 </div>
               </div>
@@ -220,6 +188,7 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
           </button>
         </div>
 
+        {!recentApplications.length && <p className="text-xs text-[#486865]">No recent applications in this date range.</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
@@ -236,16 +205,16 @@ export default function AdminOverview({ session, dateRange, onNavigate }) {
                 <tr key={app.id} className="hover:bg-[#F5FBFA]">
                   <td className="py-3 pr-4 font-bold text-[#102E2C]">{app.candidateName}</td>
                   <td className="py-3 px-4 text-xs font-semibold text-[#008080]">
-                    {app.positionTitle}
+                    {app.requirementTitle}
                   </td>
-                  <td className="py-3 px-4 text-xs text-[#486865]">{app.candidateLocation}</td>
+                  <td className="py-3 px-4 text-xs text-[#486865]">{app.location}</td>
                   <td className="py-3 px-4">
                     <span className="px-2.5 py-1 rounded-md bg-[#E0F7F4] text-[#004D4D] text-[11px] font-bold">
                       {app.status}
                     </span>
                   </td>
                   <td className="py-3 pl-4 text-right text-xs text-[#486865]">
-                    {app.appliedAt.slice(0, 10)}
+                    {app.createdAt.slice(0, 10)}
                   </td>
                 </tr>
               ))}

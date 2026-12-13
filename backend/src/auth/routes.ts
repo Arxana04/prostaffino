@@ -2,16 +2,24 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import session from '@fastify/session';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import nodemailer from 'nodemailer';
 import pg from 'pg';
 import { z } from 'zod';
 import { AuthFailure, createAccess, hasPermission, permissions, rejectAccess, rejectLogin, rejectProvider, roles, staffRecord } from './access.js';
 import type { Permission, Staff } from './access.js';
-import { staffCookie, staffOrigins } from './config.js';
+import { secureStaffCookie, staffCookie } from './config.js';
 import type { AuthConfig } from './config.js';
-import { createProvider } from './provider.js';
+import { localHttp, requestOrigin } from '../web-profile.js';
+import type { WebProfile } from '../web-profile.js';
+import type { ApprovedOpener } from '../intake/storage.js';
+import { createProvider, isProviderUnavailable } from './provider.js';
 import { authorizedSessionMs, createSessionStore, newCsrf, shortSessionMs } from './session-store.js';
 import type { StaffSession } from './session-store.js';
+import { registerRecruitmentRoutes } from '../recruitment/routes.js';
+import { registerEmployerRoutes } from '../recruitment/employer-routes.js';
+import { registerPrivacyAdminRoutes } from '../privacy/admin-routes.js';
+import { registerInsightRoutes } from '../recruitment/insight-routes.js';
+import { localMail } from '../mail.js';
+import type { HostedMail } from '../mail.js';
 
 const loginIdentifier = z.string().trim().toLowerCase().max(254).pipe(z.union([
   z.email(), z.string().regex(/^[a-z0-9][a-z0-9._-]{2,79}$/),
@@ -41,26 +49,49 @@ function sessionDto(staff: Staff, state: StaffSession) {
   };
 }
 
-export async function registerStaffRoutes(api: FastifyInstance, config: AuthConfig) {
+export async function registerStaffRoutes(api: FastifyInstance, config: AuthConfig, candidateRetentionDays = 30,
+  web: WebProfile = localHttp, resumeRoot?: string, openResume?: ApprovedOpener, mail?: HostedMail) {
   const authPool = new pg.Pool({ connectionString: config.DATABASE_URL_AUTH, max: 4, connectionTimeoutMillis: 1500, statement_timeout: 3000 });
   const adminPool = new pg.Pool({ connectionString: config.DATABASE_URL_ADMIN, max: 3, connectionTimeoutMillis: 1500, statement_timeout: 3000 });
+  const auditPool = config.DATABASE_URL_AUDIT_READ ? new pg.Pool({
+    connectionString: config.DATABASE_URL_AUDIT_READ, max: 2, connectionTimeoutMillis: 1500, statement_timeout: 3000,
+  }) : undefined;
   for (const pool of [authPool, adminPool]) pool.on('error', () => api.log.warn('idle staff database connection failed'));
-  api.addHook('onClose', async () => { await Promise.all([authPool.end(), adminPool.end()]); });
+  auditPool?.on('error', () => api.log.warn('idle audit database connection failed'));
+  api.addHook('onClose', async () => { await Promise.all([authPool.end(), adminPool.end(), auditPool?.end()]); });
   const access = createAccess(authPool, adminPool, config.SESSION_SIGNING_SECRET);
   const provider = createProvider(config);
-  const inbox = nodemailer.createTransport({ host: '127.0.0.1', port: 55025, secure: false, connectionTimeout: 2500, greetingTimeout: 2500, socketTimeout: 5000 });
+  const inbox = mail?.transport ?? localMail();
 
+  const cookieName = web.secure ? secureStaffCookie : web.staffCookieName ?? staffCookie;
+  const cookieOptions = { path: '/', secure: web.secure, httpOnly: true, sameSite: 'lax' } as const;
   await api.register(cookie);
   await api.register(session, {
     secret: config.SESSION_SIGNING_SECRET,
-    cookieName: staffCookie, cookie: { path: '/', secure: false, httpOnly: true, sameSite: 'lax' },
+    cookieName, cookie: cookieOptions,
     rolling: false, saveUninitialized: false, idGenerator: () => randomUUID(),
     store: createSessionStore(authPool, config.SESSION_ENCRYPTION_KEY),
   });
 
+  if (web.secure) {
+    api.addHook('onSend', async (_request, reply, payload) => {
+      const header = reply.getHeader('Set-Cookie');
+      if (typeof header !== 'string' && !Array.isArray(header)) return payload;
+      const values = [header].flat();
+      const prefix = cookieName + '=;';
+      if (!values.some(value => value.startsWith(prefix))) return payload;
+      // The session plugin clears invalid sessions without copying the Secure attribute.
+      const expired = api.serializeCookie(cookieName, '', { ...cookieOptions, maxAge: 0, expires: new Date(0) });
+      reply.removeHeader('Set-Cookie');
+      reply.header('Set-Cookie', values.map(value => value.startsWith(prefix) ? expired : value));
+      return payload;
+    });
+  }
+
   api.addHook('onRequest', async (request) => {
-    if (!staffOrigins.some(url => new URL(url).host === request.headers.host)) throw rejectAccess();
-    if (request.method !== 'GET' && !staffOrigins.includes(request.headers.origin ?? '')) {
+    const origin = requestOrigin(request, web);
+    if (!origin) throw rejectAccess();
+    if (request.method !== 'GET' && request.headers.origin !== origin) {
       throw new AuthFailure(403, 'ORIGIN_FORBIDDEN', 'The request origin is not allowed.');
     }
   });
@@ -120,11 +151,13 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     if (result.error || result.data.user?.id !== staff.provider_user_id || !result.data.properties?.hashed_token) throw rejectProvider();
     const url = new URL('/admin/login', origin);
     url.hash = new URLSearchParams({ flow: reason, proof: result.data.properties.hashed_token }).toString();
-    await inbox.sendMail({
-      from: 'ProStaffino Local <access@prostaffino.test>', to: { name: staff.display_name, address: staff.email },
+    const delivery = await inbox.sendMail({
+      from: mail?.from ?? 'ProStaffino Local <access@prostaffino.test>',
+      to: mail?.testRecipient ?? { name: staff.display_name, address: staff.email },
       subject: reason === 'invite' ? 'Set up your ProStaffino staff account' : 'Reset your ProStaffino staff password',
-      text: 'Open this one-time local link within ten minutes:\n\n' + url.href,
+      text: 'Open this one-time link within ten minutes:\n\n' + url.href,
     });
+    if (!delivery.accepted.length) throw rejectProvider();
   }
 
   api.get('/auth/csrf', async (request) => {
@@ -139,7 +172,7 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     await access.throttle('staff-login', staff?.id ?? input.identifier, 8);
     const email = staff?.email ?? (input.identifier.includes('@') ? input.identifier : 'unrecognized@prostaffino.test');
     const result = await provider.client().signInWithPassword({ email, password: input.password });
-    if (result.error && (!result.error.status || result.error.status >= 500)) throw rejectProvider();
+    if (result.error && isProviderUnavailable(result.error)) throw rejectProvider();
     const authenticated = result.data.session;
     if (!authenticated || !staff || staff.state !== 'active') {
       if (authenticated) await provider.admin().signOut(authenticated.access_token, 'local');
@@ -183,7 +216,10 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     const { staff, providerSession } = await current(request, ['mfa', 'authorized']);
     await access.throttle('staff-challenge', staff.id, 10);
     const result = await provider.client(providerSession).mfa.challenge(input);
-    if (result.error) throw rejectLogin();
+    if (result.error) {
+      if (isProviderUnavailable(result.error)) throw rejectProvider();
+      throw rejectLogin();
+    }
     return { challengeId: result.data.id, expiresAt: new Date(result.data.expires_at * 1000).toISOString() };
   });
 
@@ -193,6 +229,7 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     await access.throttle('staff-mfa', staff.id, 8);
     const result = await provider.client(providerSession).mfa.verify(input);
     if (result.error) {
+      if (isProviderUnavailable(result.error)) throw rejectProvider();
       await access.audit(request.id, 'mfa.denied', staff.id, undefined, true);
       throw new AuthFailure(401, 'INVALID_MFA', 'The authenticator code could not be verified.');
     }
@@ -223,7 +260,7 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
   api.post('/auth/logout', manage, async (request, reply) => {
     const state = request.session.get('staffAuth');
     await request.session.destroy();
-    reply.clearCookie(staffCookie, { path: '/' });
+    reply.clearCookie(cookieName, cookieOptions);
     if (state?.provider) {
       const result = await provider.admin().signOut(state.provider.access_token, 'local');
       if (result.error) request.log.warn('provider sign-out could not be confirmed');
@@ -272,7 +309,7 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     if (result.error) throw new AuthFailure(400, 'PASSWORD_REJECTED', 'The password reset did not complete. Request another link.');
     await provider.admin().signOut(providerSession.access_token, 'global');
     await access.audit(request.id, 'recovery.completed', staff.id);
-    reply.clearCookie(staffCookie, { path: '/' });
+    reply.clearCookie(cookieName, cookieOptions);
     return reply.code(204).send();
   });
 
@@ -291,6 +328,11 @@ export async function registerStaffRoutes(api: FastifyInstance, config: AuthConf
     await access.audit(request.id, 'invitation.accepted', staff.id);
     return reply.code(204).send();
   });
+
+  registerRecruitmentRoutes(api, adminPool, config.SESSION_SIGNING_SECRET, permit, access.throttle, resumeRoot, openResume);
+  registerEmployerRoutes(api, adminPool, config.SESSION_SIGNING_SECRET, permit);
+  registerPrivacyAdminRoutes(api, adminPool, auditPool, config.SESSION_SIGNING_SECRET, candidateRetentionDays, permit);
+  registerInsightRoutes(api, adminPool, permit);
 
   api.get('/admin/dashboard', async (request) => {
     const { staff } = await permit(request, 'overview:read');

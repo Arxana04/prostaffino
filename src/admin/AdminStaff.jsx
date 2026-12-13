@@ -127,7 +127,7 @@ export default function AdminStaff({ session, onRequireStepUp }) {
   );
 }
 
-export function ScopedOverview() {
+export function RecruitmentCounts({ assignedOnly }) {
   const [counts, setCounts] = useState(null);
   const [failure, setFailure] = useState('');
   useEffect(() => {
@@ -137,15 +137,15 @@ export function ScopedOverview() {
     return () => { current = false; };
   }, []);
   if (failure) return <p role="alert">{failure}</p>;
-  if (!counts) return <p>Loading assigned work…</p>;
+  if (!counts) return <p role="status">Loading recruitment totals…</p>;
   return (
     <dl className="grid gap-4 sm:grid-cols-2">
       <div className="rounded-xl border border-[#D1EAE6] bg-white p-5">
-        <dt className="text-sm text-[#486865]">Assigned candidates</dt>
+        <dt className="text-sm text-[#486865]">{assignedOnly ? 'Assigned candidates' : 'Active candidates'}</dt>
         <dd className="text-2xl font-bold">{counts.candidateCount}</dd>
       </div>
       <div className="rounded-xl border border-[#D1EAE6] bg-white p-5">
-        <dt className="text-sm text-[#486865]">Assigned open requirements</dt>
+        <dt className="text-sm text-[#486865]">{assignedOnly ? 'Assigned open requirements' : 'Open requirements'}</dt>
         <dd className="text-2xl font-bold">{counts.openRequirementCount}</dd>
       </div>
     </dl>

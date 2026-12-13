@@ -36,6 +36,48 @@
       "when": 1796485151712,
       "tag": "0004_resume_intake_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796504421481,
+      "tag": "0005_privacy_and_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796507193584,
+      "tag": "0006_public_and_console_integration",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796508765014,
+      "tag": "0007_staff_session_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797160015116,
+      "tag": "0008_client_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797160905570,
+      "tag": "0009_resume_skill_extraction",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797162106327,
+      "tag": "0010_talent_network_applications",
+      "breakpoints": true
     }
   ]
 }

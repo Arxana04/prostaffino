@@ -376,9 +376,39 @@ test('Zero-PII analytics client strips PII keys/patterns and rejects disallowed 
   assert.equal('sneakyFieldEmailValue' in sanitized.props, false);
   assert.equal('sneakyFieldPhoneValue' in sanitized.props, false);
 
-  trackAnalyticsEvent('cta_click', { label: 'Apply Now', email: 'leak@example.com' });
-  const recorded = getRecordedAnonymousEvents();
-  assert.equal(recorded.length, 1);
-  assert.equal(recorded[0].props.label, 'Apply Now');
-  assert.equal('email' in recorded[0].props, false);
+  const requests = [];
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return new Response(null, { status: 204 });
+  };
+  try {
+    trackAnalyticsEvent('cta_click', { label: 'Apply Now', email: 'leak@example.com' });
+    trackAnalyticsEvent('page_view', { page: '/apply?private=value' });
+    trackAnalyticsEvent('candidate_raw_dump', {});
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, '/api/v1/public/website-metrics');
+    assert.equal(requests[0].options.credentials, 'omit');
+    assert.deepEqual(JSON.parse(requests[0].options.body), { event: 'cta_click', context: 'site' });
+    assert.deepEqual(getRecordedAnonymousEvents(), []);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('Dummy demo preview session serves isolated synthetic data and respects role scoping', async () => {
+  const ownerDemo = await staffApi.demoSignIn('owner');
+  assert.equal(ownerDemo.demo, true);
+  assert.equal(ownerDemo.role, 'owner');
+  const overview = await staffApi.insights({});
+  assert.equal(overview.candidateCount, 5);
+  assert.ok(overview.daily.length > 0);
+
+  const recruiterDemo = await staffApi.demoSignIn('recruiter');
+  assert.equal(recruiterDemo.role, 'recruiter');
+  const scoped = await staffApi.candidates(null);
+  assert.ok(scoped.items.length < 5);
+
+  await staffApi.logout();
+  await assert.rejects(() => staffApi.session(), (err) => err.status === 401);
 });
